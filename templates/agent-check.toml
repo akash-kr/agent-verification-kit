@@ -1,27 +1,19 @@
 # agent-check: what the git hooks and CI check in this repo. Docs: scripts/agent-check --help
 
-# The full suite, one test (exit 1 when it fails, another code when it cannot run), and where tests live.
+# The full suite, and where tests live.
 test = "python -m pytest -q"
-one_test = "python -m pytest -q -p no:cacheprovider {file}::{name}"
 tests = "tests/"
 
 # A push needs proof that the real-app check passed on exactly this commit (written by your verify skill).
 # fresh = [".test-tmp/verify/passed"]
 
 # A commit staging one of these prints "fresh review suggested".
-review = ["migrations/", "auth/", "billing/", ".github/", ".githooks/", "scripts/", ".claude/skills/verify/", "agent-check.toml", "LAWS.md", ".sealed-tests", ".guard-allow"]
-
-# Fixtures and helpers that sealed tests lean on: a push changing one warns.
-seal_support = ["tests/conftest.py", "tests/fixtures/"]
+review = ["migrations/", "auth/", "billing/", ".github/", ".githooks/", "scripts/", ".claude/skills/verify/", "agent-check.toml", ".guard-allow"]
 
 # New gates start in observe: they print and log what they would refuse (.git/agent-check-observe.log)
 # without blocking. Read the log for a week, fix false positives, then switch to "enforce".
 [gates]
 fresh = "observe"
-laws = "observe"
-red_first = "observe"
-seals = "enforce"
-verified = "observe"   # stamps "Verified: none" on commits that do not say how they were checked
 guard = "observe"      # a test switched off, deleted or moved out of tests/ (scripts/guard); a credential in any pushed commit always refuses
 evidence = "observe"   # a push whose severity owes evidence needs a passing evidence folder for this commit
 

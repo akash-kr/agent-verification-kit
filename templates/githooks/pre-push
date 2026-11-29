@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Every push: not behind upstream, real-app proof for this commit, the full suite, then the law,
-# red-first and seal checks.
+# Every push: not behind upstream, no test switched off and no credential in the pushed history,
+# real-app proof for this commit, the evidence gate, then the full suite.
 exec python3 "$(git rev-parse --show-toplevel)/scripts/agent-check" push --hook

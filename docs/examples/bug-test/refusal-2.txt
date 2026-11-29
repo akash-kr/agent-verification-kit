@@ -1,2 +1,0 @@
-agent-check refused:
-- tests/test_cart.py::test_coupon passes on the old code (9f99a4b6), so it tests nothing this change made true.

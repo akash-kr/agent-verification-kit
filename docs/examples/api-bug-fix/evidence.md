@@ -1,6 +1,6 @@
 # Evidence: PASS
 
-- Commit: `c76a01b97c` (change starts at `5b20e25f3f`, 1 files)
+- Commit: `521c44279c` (change starts at `d175faf75c`, 1 files)
 - Surfaces: logic. Intent: bug. Severity: low (labelled by rules).
 - Recorded by: the author. Every result below was captured from a real run, not typed.
 
@@ -27,7 +27,7 @@ Got:
 ```
 HTTP/1.0 200 OK
 Server: BaseHTTP/0.6 Python/3.14.5
-Date: Sun, 22 Nov 2026 10:23:37 GMT
+Date: Sun, 29 Nov 2026 18:29:18 GMT
 Content-Type: application/json
 
 {"total": 36.0}
@@ -38,7 +38,7 @@ On the old code it gave:
 ```
 HTTP/1.0 200 OK
 Server: BaseHTTP/0.6 Python/3.14.5
-Date: Sun, 22 Nov 2026 10:23:37 GMT
+Date: Sun, 29 Nov 2026 18:29:18 GMT
 Content-Type: application/json
 
 {"total": 30.0}
@@ -51,7 +51,7 @@ Surface: logic · environment: local
 | | |
 |---|---|
 | Expected | status 400; output has `must be numbers` |
-| After (this commit) | meets it (exit 0, status 400, 0.02s) |
+| After (this commit) | meets it (exit 0, status 400, 0.04s) |
 
 Ran:
 
@@ -64,7 +64,7 @@ Got:
 ```
 HTTP/1.0 400 Bad Request
 Server: BaseHTTP/0.6 Python/3.14.5
-Date: Sun, 22 Nov 2026 10:23:38 GMT
+Date: Sun, 29 Nov 2026 18:29:19 GMT
 Content-Type: application/json
 
 {"error": "prices and coupon must be numbers"}

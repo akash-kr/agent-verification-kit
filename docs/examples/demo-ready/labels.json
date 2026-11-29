@@ -1,0 +1,18 @@
+{
+  "base": "d3516c07d83aa8d30552a23d4b579fb71f1163cc",
+  "head": "f8279dd536154e142ad87f452b1efeab9e03f48c",
+  "surfaces": [
+    "ui"
+  ],
+  "owed": [
+    "ui"
+  ],
+  "intent": "feature",
+  "severity": "low",
+  "level": "none",
+  "by": "rules",
+  "files": 1,
+  "request": "Let us split the bill by what each person ordered, not just evenly.",
+  "verdict": "PASS",
+  "driver": "the author"
+}

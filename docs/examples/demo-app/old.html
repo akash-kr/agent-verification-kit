@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halves · Dinner at Luna</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #f3f4f6; --card: #ffffff; --ink: #16181d; --ink-2: #4b5260; --ink-3: #7a8190;
+  --line: #e6e8ec; --accent: #13795b; --accent-ink: #ffffff; --accent-soft: #e5f3ee;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid transparent; }
+.bar-in { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.back { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--card); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
+.title { flex: 1; min-width: 0; }
+.title h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+.title p { margin: 0; font-size: 13px; color: var(--ink-3); }
+.brand { display: none; font-weight: 700; font-size: 17px; letter-spacing: -.02em; color: var(--accent); }
+
+.layout { max-width: 1080px; margin: 0 auto; padding: 4px 16px 32px; display: grid; gap: 14px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 0 0 1px rgba(16,24,40,.03); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 6px; }
+.card-head h2 { font-size: 15px; margin: 0; }
+.muted { color: var(--ink-3); font-size: 13px; }
+
+/* summary */
+.summary { padding: 18px; }
+.hero-label { font-size: 14px; color: var(--ink-2); }
+.hero { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 4px; }
+.big { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+.hero small { font-size: 16px; color: var(--ink-3); }
+.breakdown { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-3); margin-bottom: 14px; }
+.breakdown b { color: var(--ink-2); font-weight: 600; }
+.people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.person { background: var(--bg); border-radius: 14px; padding: 10px 6px 9px; text-align: center; min-width: 0; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 6px; color: #fff; font-weight: 700; font-size: 15px; }
+.person .name { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person .amt { font-size: 15px; font-weight: 650; }
+.primary { margin-top: 16px; width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 16px; cursor: pointer; transition: transform .12s ease-out; }
+.primary:active { transform: scale(.98); }
+
+/* tip */
+.tip { padding: 0 0 16px; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 18px 0; }
+.chip { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; transition: transform .12s ease-out; }
+.chip:active { transform: scale(.97); }
+.chip[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* receipt */
+.items { list-style: none; margin: 0; padding: 0 18px; }
+.item { padding: 13px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item-row { display: flex; align-items: baseline; gap: 12px; }
+.item-name { flex: 1; min-width: 0; }
+.item-name span { display: block; font-size: 13px; color: var(--ink-3); }
+.price { font-weight: 600; }
+.subtotal { display: flex; justify-content: space-between; padding: 14px 18px 16px; border-top: 1px dashed var(--line); font-weight: 600; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); opacity: 0; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 14px; transition: opacity .2s ease-out, transform .2s ease-out; pointer-events: none; max-width: calc(100% - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 900px) {
+  .bar-in { padding: 18px 24px; }
+  .brand { display: block; }
+  .title h1 { font-size: 22px; }
+  .layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 20px; padding: 8px 24px 40px; }
+  .col-left { grid-column: 1; grid-row: 1 / span 2; }
+  .summary { grid-column: 2; }
+  .tip { grid-column: 2; }
+  .big { font-size: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <button class="back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="title"><h1>Dinner at Luna</h1><p>Sat 14 Nov · 4 people</p></div>
+  <div class="brand">Halves</div>
+</div></header>
+
+<main class="layout">
+  <section class="card summary" aria-label="Who pays what">
+    <div class="hero-label" id="hero-label">Split 4 ways</div>
+    <div class="hero"><span class="big num" id="each">…</span><small id="hero-unit">each</small></div>
+    <div class="breakdown num"><span>Total <b id="total">…</b></span><span>Tip <b id="tip-amt">…</b></span></div>
+    <ul class="people" id="people"></ul>
+    <button class="primary" id="send">Request</button>
+  </section>
+
+  <section class="card tip" aria-label="Tip">
+    <div class="card-head"><h2>Tip</h2><span class="muted" id="tip-note">on the food and drinks</span></div>
+    <div class="chips" role="radiogroup" aria-label="Tip" id="chips"></div>
+  </section>
+
+  <div class="col-left">
+    <section class="card receipt" aria-label="Receipt">
+      <div class="card-head"><h2>Receipt</h2><span class="muted" id="count"></span></div>
+      <ul class="items" id="items"></ul>
+      <div class="subtotal num"><span>Subtotal</span><span id="subtotal">…</span></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const people = [
+  { id: "maya", name: "Maya", you: true, color: "#4f6fd0" },
+  { id: "theo", name: "Theo", color: "#c4742b" },
+  { id: "priya", name: "Priya", color: "#2f8c62" },
+  { id: "sam", name: "Sam", color: "#9657a3" },
+];
+const items = [
+  { id: "pizza", name: "Margherita pizza", cents: 1550 },
+  { id: "fries", name: "Truffle fries", cents: 900 },
+  { id: "salad", name: "Caesar salad", cents: 1250 },
+  { id: "lasagna", name: "Lasagna", cents: 1800 },
+  { id: "spritz", name: "Spritz", note: "2 × $10.50", cents: 2100 },
+  { id: "tiramisu", name: "Tiramisu", cents: 800 },
+];
+const tips = [15, 18, 20, 25];
+let tip = 18;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (c) => "$" + (c / 100).toFixed(2);
+const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+
+// Split whole cents in proportion to weights; leftover cents go to the largest remainders.
+function allocate(total, weights) {
+  const w = sum(weights);
+  if (!w) return weights.map(() => 0);
+  const raw = weights.map((x) => (total * x) / w);
+  const out = raw.map(Math.floor);
+  const order = raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const left = total - sum(out);
+  for (let k = 0; k < left; k++) out[order[k][1]]++;
+  return out;
+}
+
+function compute() {
+  const subtotal = sum(items.map((i) => i.cents));
+  const tipCents = Math.round((subtotal * tip) / 100);
+  const total = subtotal + tipCents;
+  const shares = allocate(total, people.map(() => 1));
+  return { subtotal, tipCents, total, shares };
+}
+
+function render() {
+  const r = compute();
+  $("each").textContent = fmt(Math.max(...r.shares));
+  $("total").textContent = fmt(r.total);
+  $("tip-amt").textContent = fmt(r.tipCents);
+  $("subtotal").textContent = fmt(r.subtotal);
+  $("count").textContent = items.length + " items";
+  $("people").replaceChildren(...people.map((p, i) => {
+    const li = document.createElement("li");
+    li.className = "person";
+    li.dataset.person = p.id;
+    li.innerHTML = `<div class="avatar" style="background:${p.color}">${p.name[0]}</div>
+      <div class="name">${p.you ? "You" : p.name}</div><div class="amt num">${fmt(r.shares[i])}</div>`;
+    return li;
+  }));
+  const owed = sum(r.shares.filter((_, i) => !people[i].you));
+  $("send").textContent = `Request ${fmt(owed)} from ${people.length - 1} friends`;
+  $("chips").replaceChildren(...tips.map((t) => {
+    const b = document.createElement("button");
+    b.className = "chip num";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(t === tip));
+    b.dataset.tip = t;
+    b.textContent = t + "%";
+    b.onclick = () => { tip = t; render(); };
+    return b;
+  }));
+  $("items").replaceChildren(...items.map((it) => {
+    const li = document.createElement("li");
+    li.className = "item";
+    li.dataset.item = it.id;
+    li.innerHTML = `<div class="item-row"><div class="item-name">${it.name}${it.note ? `<span>${it.note}</span>` : ""}</div>
+      <div class="price num">${fmt(it.cents)}</div></div>`;
+    return li;
+  }));
+}
+
+let toastTimer;
+$("send").onclick = () => {
+  const t = $("toast");
+  t.textContent = "Requests drafted for Theo, Priya and Sam";
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+};
+render();
+</script>
+</body>
+</html>

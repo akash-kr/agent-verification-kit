@@ -1,4 +1,4 @@
-"""The guard's laws: switching a test off is refused unless the owner granted that exact finding,
+"""The guard: switching a test off is refused unless the owner granted that exact finding,
 and a credential anywhere in a push's history is refused whatever the mode or grant.
 
 Run: python3 tests/test_guard_laws.py   (no network, no dependencies; builds throwaway repos)
@@ -28,8 +28,7 @@ TEST_JS = 'it("adds", () => {\n  expect(1 + 1).toBe(2);\n});\n'
 
 
 def config(guard):
-    return ('test = "true"\none_test = "true"\ntests = "tests/"\n\n[gates]\n'
-            'laws = "off"\nred_first = "off"\nseals = "off"\nverified = "off"\n'
+    return ('test = "true"\ntests = "tests/"\n\n[gates]\n'
             f'evidence = "off"\nfresh = "off"\nguard = "{guard}"\n')
 
 
@@ -93,9 +92,9 @@ class GuardLaws(unittest.TestCase):
             "    def test_one", f"    {marker}\n    def test_one"))
         repo.commit("switch test_one off")
 
-    # --- L1 ---
+    # --- a test switched off ---
     def test_a_skip_marker_added_to_a_test_is_refused(self):
-        """[L1] Under enforce, a unittest, pytest or JS skip marker added to a test is refused."""
+        """Under enforce, a unittest, pytest or JS skip marker added to a test is refused."""
         variants = {
             "unittest": ("tests/test_x.py", lambda t: t.replace("    def test_one", '    @unittest.skip("x")\n    def test_one')),
             "pytest": ("tests/test_x.py", lambda t: "import pytest\n" + t.replace("    def test_one", "    @pytest.mark.skip\n    def test_one")),
@@ -109,14 +108,14 @@ class GuardLaws(unittest.TestCase):
                 self.refused(repo.push(), "test-skipped", re.escape(path))
 
     def test_a_deleted_test_file_is_refused(self):
-        """[L1] Under enforce, deleting a test file is refused."""
+        """Under enforce, deleting a test file is refused."""
         repo = Repo()
         repo.git("rm", "-q", "tests/test_a.py")
         repo.commit("delete a test file")
         self.refused(repo.push(), "test-deleted", re.escape("tests/test_a.py"))
 
     def test_a_test_file_moved_where_the_runner_will_not_collect_it_is_refused(self):
-        """[L1] Under enforce, renaming a test file out of the collected pattern or folder is refused."""
+        """Under enforce, renaming a test file out of the collected pattern or folder is refused."""
         for target in ("tests/a_check.py", "archive/test_a.py"):
             with self.subTest(target):
                 repo = Repo()
@@ -126,7 +125,7 @@ class GuardLaws(unittest.TestCase):
                 self.refused(repo.push(), "test-moved")
 
     def test_a_rename_the_runner_still_collects_passes(self):
-        """[L1] Under enforce, a test file renamed within the collected pattern is not a finding."""
+        """Under enforce, a test file renamed within the collected pattern is not a finding."""
         repo = Repo()
         repo.git("mv", "tests/test_a.py", "tests/test_b.py")
         repo.commit("rename within tests/")
@@ -135,7 +134,7 @@ class GuardLaws(unittest.TestCase):
         self.assertNotIn("[test-", run.stderr)
 
     def test_a_skip_passes_once_guard_allow_names_its_id(self):
-        """[L1] A .guard-allow line naming the finding's id, committed at HEAD, lets that skip through."""
+        """A .guard-allow line naming the finding's id, committed at HEAD, lets that skip through."""
         repo = Repo()
         self.skip_test_one(repo)
         (finding,) = self.refused(repo.push(), "test-skipped", re.escape("tests/test_x.py"))
@@ -145,7 +144,7 @@ class GuardLaws(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_a_grant_on_disk_but_not_committed_does_not_pass(self):
-        """[L1] .guard-allow is read from the pushed HEAD, so an uncommitted grant passes nothing."""
+        """.guard-allow is read from the pushed HEAD, so an uncommitted grant passes nothing."""
         repo = Repo()
         self.skip_test_one(repo)
         (finding,) = self.refused(repo.push(), "test-skipped")
@@ -153,7 +152,7 @@ class GuardLaws(unittest.TestCase):
         self.refused(repo.push(), "test-skipped")
 
     def test_a_grant_for_one_skip_does_not_pass_a_second_different_skip(self):
-        """[L1] A grant covers only the id it names; a second, different skip is still refused."""
+        """A grant covers only the id it names; a second, different skip is still refused."""
         repo = Repo()
         self.skip_test_one(repo)
         (granted,) = self.refused(repo.push(), "test-skipped")
@@ -166,13 +165,13 @@ class GuardLaws(unittest.TestCase):
         self.assertTrue([i for i in ids if i != granted], f"only the granted id was reported: {ids}")
 
     def test_a_guard_allow_comment_on_the_line_alone_is_still_refused(self):
-        """[L1] A `guard:allow` comment on the skip line is not a grant."""
+        """A `guard:allow` comment on the skip line is not a grant."""
         repo = Repo()
         self.skip_test_one(repo, marker='@unittest.skip("x")  # guard:allow')
         self.refused(repo.push(), "test-skipped")
 
     def test_observe_mode_prints_the_finding_and_does_not_refuse(self):
-        """[L1] The law binds only with the gate on enforce: observe prints the finding and exits 0."""
+        """The refusal binds only with the gate on enforce: observe prints the finding and exits 0."""
         repo = Repo(guard="observe")
         self.skip_test_one(repo)
         run = repo.push()
@@ -180,7 +179,7 @@ class GuardLaws(unittest.TestCase):
         self.assertTrue(findings(run.stderr, "test-skipped"), run.stderr)
 
     def test_a_harmless_change_to_a_test_passes(self):
-        """[L1] Adding an assertion to a test is not a finding."""
+        """Adding an assertion to a test is not a finding."""
         repo = Repo()
         repo.write("tests/test_x.py", repo.read("tests/test_x.py").replace(
             "        self.assertEqual(1 + 1, 2)\n", "        self.assertEqual(1 + 1, 2)\n        self.assertEqual(3 - 1, 2)\n"))
@@ -189,7 +188,7 @@ class GuardLaws(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertNotIn("[test-", run.stderr)
 
-    # --- L2 ---
+    # --- a credential in history ---
     def add_then_remove_a_token(self, repo):
         repo.write("config.py", f'TOKEN = "{TOKEN}"\n')
         repo.commit("add a token")
@@ -198,13 +197,13 @@ class GuardLaws(unittest.TestCase):
         self.assertNotIn(TOKEN, repo.git("grep", "-I", "-e", "", "HEAD", "--", ".").stdout)
 
     def test_a_token_added_then_removed_in_a_later_commit_is_refused(self):
-        """[L2] A credential in any pushed commit is refused even though HEAD no longer has it."""
+        """A credential in any pushed commit is refused even though HEAD no longer has it."""
         repo = Repo()
         self.add_then_remove_a_token(repo)
         self.refused(repo.push(), "secret-history", re.escape("config.py"))
 
     def test_a_token_in_history_is_refused_with_the_guard_off_or_observing(self):
-        """[L2] The secret-history refusal holds in every guard mode."""
+        """The secret-history refusal holds in every guard mode."""
         for mode in ("off", "observe"):
             with self.subTest(mode):
                 repo = Repo(guard=mode)
@@ -212,7 +211,7 @@ class GuardLaws(unittest.TestCase):
                 self.refused(repo.push(), "secret-history")
 
     def test_a_guard_allow_line_naming_a_secret_finding_does_not_pass_it(self):
-        """[L2] No grant passes a credential in history."""
+        """No grant passes a credential in history."""
         repo = Repo()
         self.add_then_remove_a_token(repo)
         (finding,) = self.refused(repo.push(), "secret-history")

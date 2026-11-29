@@ -37,8 +37,7 @@ def test_sorted_keeps_every_item(xs):
     assert sorted(fast_sort(xs)) == sorted(xs)
 ```
 
-Libraries: Hypothesis (Python), fast-check (JS/TS), proptest (Rust). A property test holds a law
-like any other test: tag it.
+Libraries: Hypothesis (Python), fast-check (JS/TS), proptest (Rust).
 
 ## 3. Differential tests: the old system is the oracle
 
@@ -60,5 +59,5 @@ scripts/diff-check --old "./legacy/price" --new "python3 -m app.cli price" --inp
 ## Flaky tests
 
 Never skip one, add a sleep, or rerun it until it passes. Find the cause, usually time, ordering,
-shared state or the network. If you can't, delete the test and say why in the commit, and if it held
-a law, say what holds that law now.
+shared state or the network. If you can't, delete the test and say why in the commit, and
+what now holds the behaviour it checked.

@@ -31,8 +31,7 @@ wrapper around your review bot. Running a model reviewer costs money.
 What to track beyond review-eval, from your own history:
 
 - reverts and fix-up commits after merge (misses that shipped);
-- changes a maintainer rejected (misses the checks didn't catch);
-- `agent-check audit`'s unverified-commit count.
+- changes a maintainer rejected (misses the checks didn't catch).
 
 Measure each stage separately where you have stages: raw findings, after self-verification, final
 review. Then you can see where a real bug was dropped.
@@ -46,16 +45,14 @@ There are two sources:
    the survivors in a PR.
 2. **Replay.** Run bug finders against the change behind a known incident. If most catch it, the bug
    was detectable, and the miss is a gap in your rules: add a `[[question]]` with the paths that
-   trigger it, a law, or a review rule.
+   trigger it, a test, or a review rule.
 
 Every rule names the incident or PR it came from, so whoever prunes it later knows what it guards.
 
 ## Prune
 
-Rules, laws, questions and approved diffs only grow unless someone removes them. Once a month:
+Rules, questions and approved diffs only grow unless someone removes them. Once a month:
 
-- `scripts/agent-check audit` lists laws nothing holds, "held by" references to tests that are gone,
-  tests that name no law, tags naming no law, orphan seals and unverified commits;
+- `scripts/agent-check audit` lists questions whose paths match no tracked file;
 - delete questions whose paths no longer exist or that never caught anything;
-- delete review-eval cases whose code is gone (keep the controls balanced with the bugs);
-- the owner deletes the law lines that no longer apply.
+- delete review-eval cases whose code is gone (keep the controls balanced with the bugs).

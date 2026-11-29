@@ -1,8 +1,8 @@
 # Evidence by change type: design
 
 Status: built in `scripts/evidence`, except pull-request posting, the UI before-screenshot, the
-Chrome DevTools recipe and the sample page at setup. How it works as built: `references/evidence.md`. The gate described in the README (laws, seals, red-first, proof
-file, questions, observe mode, the `Verified:` trailer) exists; this adds the layer that decides
+Chrome DevTools recipe and the sample page at setup. How it works as built: `references/evidence.md`. The gate described in the README (proof
+file, questions, observe mode) exists; this adds the layer that decides
 what evidence a change owes and records it.
 
 ## 1. Classify, once per push

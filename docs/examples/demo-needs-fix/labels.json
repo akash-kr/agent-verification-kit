@@ -1,0 +1,18 @@
+{
+  "base": "f8279dd536154e142ad87f452b1efeab9e03f48c",
+  "head": "d4240f8b549b299d745fcff6f1d4550e4a28b9ea",
+  "surfaces": [
+    "ui"
+  ],
+  "owed": [
+    "ui"
+  ],
+  "intent": "feature",
+  "severity": "low",
+  "level": "none",
+  "by": "rules",
+  "files": 1,
+  "request": "Add a Round up switch so everyone pays a whole-dollar amount, with the extra going to the tip.",
+  "verdict": "INCOMPLETE",
+  "driver": "the author"
+}

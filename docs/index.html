@@ -2,471 +2,932 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Receipts</title>
-<meta name="description" content="Your agent said all tests pass. It skipped the one that failed. Receipts refuses the push.">
-<meta property="og:title" content="Receipts">
-<meta property="og:description" content="Your agent said all tests pass. It skipped the one that failed. Receipts refuses the push.">
-<meta property="og:image" content="assets/receipts-film-poster.jpg">
-<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Agent Verification Kit</title>
+<meta name="description" content="When your AI coding agent says it's done, Agent Verification Kit writes one short page: what changed and what was run to check it. Open source.">
+<link rel="icon" href="assets/avk-mark.svg">
 <style>
-:root {
-  --bg: #e9ecef; --ink: #1c1b19; --dim: #5c5f66; --line: #c9ced4; --paper: #ffffff; --red: #c62828;
-  --code: #f6f8fa; --ok: #1a7f37; --btn-ink: #ffffff;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; --sans: Archivo, system-ui, sans-serif;
+:root{--bg:#f4f2ed;--card:#fdfcfa;--ink:#1d1c1a;--mid:#66625b;--faint:#9a958b;--line:#e2ded5;--soft:#ebe8e1;--accent:#2f4bd1;--accent-soft:#e3e7fa;--good:#1b7a4b;--good-soft:#dcefe3;--bad:#b3261e;--bad-soft:#f7e1dd;--warn:#93600a;--warn-soft:#f5ead4;--term:#1d1c1a;--term-ink:#ece9e2;--shadow:0 30px 70px -40px rgba(30,25,15,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151412;--card:#1e1d1b;--ink:#f0ede6;--mid:#a8a399;--faint:#7d786f;--line:#34322e;--soft:#272623;--accent:#9cacff;--accent-soft:#242a47;--good:#5fc48f;--good-soft:#1b3326;--bad:#f08a7c;--bad-soft:#3d2321;--warn:#e2b562;--warn-soft:#3a2f19;--term:#0e0d0c;--term-ink:#e6e2da;--shadow:0 30px 70px -40px rgba(0,0,0,.8)}}
+:root[data-theme="dark"]{--bg:#151412;--card:#1e1d1b;--ink:#f0ede6;--mid:#a8a399;--faint:#7d786f;--line:#34322e;--soft:#272623;--accent:#9cacff;--accent-soft:#242a47;--good:#5fc48f;--good-soft:#1b3326;--bad:#f08a7c;--bad-soft:#3d2321;--warn:#e2b562;--warn-soft:#3a2f19;--term:#0e0d0c;--term-ink:#e6e2da;--shadow:0 30px 70px -40px rgba(0,0,0,.8)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+h1,h2,h3{font-family:"Iowan Old Style","Charter","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(42px,5.2vw,72px);line-height:1.03;max-width:13ch}
+h2{font-size:clamp(30px,3.6vw,46px);line-height:1.1;max-width:20ch}
+.lede{color:var(--mid);font-size:19px;max-width:46ch;margin:16px 0 0}
+code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:5px;padding:1px 5px}
+.t-good{color:var(--good)}.t-bad{color:var(--bad)}.t-warn{color:var(--warn)}
+
+/* logo mark: hollow ring = old version, filled disc = new version, the tick crosses both */
+.mark{display:block;overflow:visible}
+.mark .m-old{fill:none;stroke:currentColor;stroke-width:2}
+.mark .m-new{fill:currentColor}
+.mark .m-g{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.mark .m-k{stroke:var(--knock,var(--bg))}
+.mark.draw .m-g{animation:draw .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.brand .mark .m-old{animation:inL .7s cubic-bezier(.2,.8,.2,1) both}
+.brand .mark .m-new{animation:inR .7s cubic-bezier(.2,.8,.2,1) both}
+.brand .mark .m-g{animation:draw .5s .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes inL{from{transform:translateX(-4px);opacity:0}}
+@keyframes inR{from{transform:translateX(4px);opacity:0}}
+
+nav{display:flex;justify-content:space-between;align-items:center;padding:24px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:16px}
+.brand .mark{width:30px;height:30px}
+nav>a:last-child{font-size:15px;color:var(--mid);text-decoration:none;padding:10px 0}
+nav>a:last-child:hover{color:var(--ink)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:64px;align-items:center;padding:56px 0 120px}
+.hero p.lede{font-size:20px;max-width:36ch;margin:24px 0 34px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:48px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:16px;padding:0 22px;border-radius:12px;transition:transform .15s}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.97)}
+
+.stage{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);font-size:15px}
+.bubble{display:flex;gap:10px;align-items:flex-start;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.bubble.in{opacity:1;transform:none}
+.bubble .av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--mid)}
+.bubble .txt{background:var(--soft);border-radius:4px 16px 16px 16px;padding:9px 14px}
+.bubble small{display:block;font-size:12px;color:var(--mid)}
+.ledger{position:relative;margin-top:18px}
+.sweep{position:absolute;left:-6px;right:-6px;top:0;height:2px;border-radius:1px;background:var(--accent);opacity:0;pointer-events:none}
+.sweep.go{animation:sweep var(--dur) linear both}
+@keyframes sweep{0%{opacity:0;transform:translateY(0)}6%{opacity:.75}94%{opacity:.75}100%{opacity:0;transform:translateY(var(--h))}}
+.lhead,.lrow{display:grid;grid-template-columns:minmax(0,1fr) 98px 98px 118px;gap:8px;align-items:center}
+.lhead{font-size:12px;color:var(--mid);padding:0 0 6px}
+.lrow{border-top:1px solid var(--line);padding:11px 0;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.lrow.in{opacity:1;transform:none}
+.ltext small{display:block;color:var(--mid);font-size:13px;line-height:1.35}
+.ltext span{display:block;font-weight:600;line-height:1.35}
+.cell{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px;text-align:left;transition:transform .15s,border-color .2s,opacity .2s}
+.cell:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--accent)}}
+.cell svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cell[data-s="pass"] svg{color:var(--good)}.cell[data-s="fail"] svg{color:var(--bad)}.cell[data-s="none"]{border-style:dashed;color:var(--mid)}.cell[data-s="pic"] svg{color:var(--accent)}
+.cell.moot{opacity:.45}
+.cell .cv{display:flex;align-items:center;gap:6px;transition:opacity .2s}
+.cell .spin{position:absolute;left:10px;right:10px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--soft);overflow:hidden;opacity:0}
+.cell .spin::after{content:"";position:absolute;inset:0;width:40%;background:var(--faint);border-radius:2px;animation:run 1s ease-in-out infinite}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.cell.run .cv{opacity:0}.cell.run .spin{opacity:1}.cell.run{border-style:solid;color:var(--ink)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.25;opacity:0;transform:scale(.95);transition:opacity .3s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.tag.in{opacity:1;transform:none}
+.dot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.t-good .dot,.dot.t-good{background:var(--good)}.t-bad .dot{background:var(--bad)}.t-warn .dot{background:var(--warn)}
+.vbar{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);margin-top:2px;padding-top:16px;opacity:0;transition:opacity .4s}
+.vbar.in{opacity:1}
+.vbar .seal .mark{width:48px;height:48px;--knock:var(--card)}
+.vbar small{display:block;font-size:12px;color:var(--mid)}
+.vbar b{font-family:"Iowan Old Style","Charter",Georgia,serif;font-size:28px;font-weight:600;line-height:1.1}
+.replay{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;color:var(--mid)}
+.replay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:14px}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;padding:0;cursor:pointer;font-size:14px;text-align:left}
+.switch .knob{flex:none;position:relative;width:36px;height:22px;border-radius:11px;background:var(--line);transition:background .2s}
+.switch .knob::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.switch[aria-pressed="true"] .knob{background:var(--warn)}
+.switch[aria-pressed="true"] .knob::after{transform:translateX(14px)}
+.hint{font-size:13px;color:var(--mid)}
+
+/* sections */
+.sec{padding:112px 0 0}
+.sec>header{margin-bottom:40px}
+
+/* example */
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs button{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--mid);font-weight:600;font-size:15px;padding:0 16px;border-radius:10px;cursor:pointer;transition:background .2s,color .2s}
+.tabs button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;max-width:900px}
+.pr>header{padding:20px 28px;border-bottom:1px solid var(--line)}
+.pr>header small{color:var(--mid);font-size:13px}
+.pr>header h3{font-family:inherit;font-size:22px;font-weight:600;letter-spacing:0;margin-top:2px}
+.prbody{padding:24px 28px 30px;animation:fade .35s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.vline{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.vline .mark{width:36px;height:36px;--knock:var(--card)}
+.vline b{font-family:"Iowan Old Style","Charter",Georgia,serif;font-size:26px;font-weight:600}
+.prbody h4{font-size:15px;margin:24px 0 8px}
+.prbody>p{margin:0}
+.tree ul{margin:0;padding-left:22px}
+.tree>ul{padding-left:20px}
+.tree li{margin:7px 0;line-height:1.5}
+.ev{display:inline-flex;align-items:center;gap:6px;vertical-align:1px;margin-left:8px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;min-height:30px;cursor:pointer;white-space:nowrap;transition:border-color .2s,transform .15s}
+.ev:active{transform:scale(.97)}
+.ev span{font-weight:500;color:var(--mid)}
+.ev.static{cursor:default}
+@media (hover:hover) and (pointer:fine){button.ev:hover{border-color:var(--accent)}}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mid);font-size:13px;border-bottom-color:var(--faint)}
+td:first-child,th:first-child{padding-left:0;width:28px}
+tr.flash td{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+.shots{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--bg)}
+.shotbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--mid);font-size:14px;font-weight:600;min-height:38px;padding:0 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:0 auto;align-items:start}
+.pair.tall{max-width:620px}
+.pair figure{margin:0}
+.pair figcaption{font-size:13px;font-weight:600;color:var(--mid);margin-bottom:8px}
+.pair figure+figure figcaption{color:var(--ink)}
+.pair img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+@media (max-width:700px){.pair.wide{grid-template-columns:minmax(0,1fr)}}
+.clip{margin:22px 0 0}
+.clip video{display:block;width:auto;max-width:100%;max-height:540px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.clip figcaption{font-size:13px;color:var(--mid);margin-top:6px}
+.undo{margin-top:22px!important}
+
+/* how it is made */
+.pipe{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr) 64px minmax(0,1fr);align-items:stretch}
+.node{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.node b{display:block;margin-top:16px;font-size:16px;line-height:1.35}
+.node small{display:block;color:var(--mid);font-size:14px;margin-top:4px}
+.art{position:relative;height:156px;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:14px;overflow:hidden}
+.chip{position:absolute;top:10px;right:10px;font-size:11px;font-weight:600;color:var(--mid);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 8px}
+.bar{display:block;height:7px;border-radius:4px;background:var(--faint);transform-origin:left;margin:0 0 8px;opacity:.55}
+.bar.k{width:46%;opacity:.9;background:var(--ink)}
+.bar.c{width:66%;margin-left:14px}
+.pipe.on .a1 .bar{animation:grow 7s infinite both;animation-delay:calc(var(--i)*.35s)}
+@keyframes grow{0%,3%{transform:scaleX(0)}12%,90%{transform:scaleX(1);opacity:var(--o,.55)}97%,100%{transform:scaleX(1);opacity:0}}
+.bar.k{--o:.9}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%}
+.lane{border-radius:8px;background:var(--card);border:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;gap:6px}
+.lane small{font-size:11px;color:var(--mid);margin:0}
+.lane i{display:flex;align-items:center;gap:6px;height:18px}
+.lane i::before{content:"";display:block;width:28px;height:5px;border-radius:3px;background:var(--line)}
+.lane svg{width:14px;height:14px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lane .y{stroke:var(--good)}.lane .n{stroke:var(--bad)}
+.pipe.on .a2 svg{animation:pop 7s infinite both;animation-delay:calc(.6s + var(--i)*.45s)}
+@keyframes pop{0%,4%{opacity:0;transform:scale(.6)}10%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
+.scan{position:absolute;left:14px;right:14px;top:30px;height:2px;background:var(--accent);opacity:0;border-radius:1px}
+.pipe.on .scan{animation:scan 7s infinite both}
+@keyframes scan{0%{opacity:0;transform:translateY(0)}5%{opacity:.8}40%{opacity:.8;transform:translateY(76px)}45%,100%{opacity:0;transform:translateY(76px)}}
+.a3 .mark{width:30px;height:30px;color:var(--good);--knock:var(--bg);margin-bottom:10px}
+.prow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.prow .bar{margin:0;flex:1;opacity:.4}
+.pill{flex:none;width:44px;height:14px;border-radius:7px;background:var(--line)}
+.pill.g{background:var(--good)}.pill.w{background:var(--warn)}
+.pipe.on .a3 .pill{animation:pop 7s infinite both;animation-delay:calc(2.6s + var(--i)*.3s)}
+.pipe.on .a3 .m-g{animation:loopdraw 7s infinite both}
+@keyframes loopdraw{0%,52%{stroke-dashoffset:1}60%,90%{stroke-dashoffset:0}97%,100%{stroke-dashoffset:0}}
+.wire{position:relative;align-self:center;height:2px;margin:0 10px;border-top:2px dashed var(--line)}
+.wire::after{content:"";position:absolute;top:-6px;left:0;width:10px;height:10px;border-radius:50%;background:var(--accent);opacity:0}
+.pipe.on .wire::after{animation:travel 2.4s ease-in-out infinite}
+.pipe.on .wire.w2::after{animation-delay:1.2s}
+@keyframes travel{0%{opacity:0;transform:translateX(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(34px)}}
+
+/* rule */
+.rule-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:start}
+.matrix{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px}
+.matrix .h{font-size:12px;color:var(--mid);display:flex;align-items:flex-end;padding:0 4px 2px;line-height:1.3}
+.matrix .rh{align-items:center;padding-right:8px;font-weight:600;color:var(--ink);font-size:13px}
+.mc{display:flex;align-items:center;gap:8px;min-height:60px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+.mc:active{transform:scale(.98)}
+.mc[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.mc.span{grid-column:span 3}
+.meaning{margin:16px 0 0;min-height:3em;color:var(--mid)}
+.meaning b{color:var(--ink)}
+.flow{list-style:none;margin:0;padding:0}
+.flow li{position:relative;padding:0 0 22px 34px}
+.flow li::before{content:"";position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:50%;border:2px solid var(--faint);background:var(--bg);transition:background .3s,border-color .3s}
+.flow li::after{content:"";position:absolute;left:11px;top:22px;bottom:2px;width:2px;background:var(--line)}
+.flow li:last-child::after{display:none}
+.flow .q{display:block;font-weight:600}
+.flow .yes{display:block;color:var(--mid);font-size:15px;margin-top:2px}
+.flow .no{display:none;font-size:12px;font-weight:600;color:var(--mid);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:2px}
+.flow li.passed .no{display:inline-block}
+.flow li.passed::before{background:var(--faint);border-color:var(--faint)}
+.flow li.hit::before{background:var(--hit);border-color:var(--hit);box-shadow:0 0 0 5px var(--hitsoft)}
+.flow li.hit .yes{color:var(--ink)}
+.flow li.hit .yes b{color:var(--hit)}
+.flow li.after{opacity:.45}
+.flownote{font-size:13px;color:var(--mid);margin:0 0 14px}
+
+/* use */
+.term{background:var(--term);color:var(--term-ink);border-radius:18px;overflow:hidden;max-width:900px;border:1px solid var(--line)}
+.termbar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 8px 18px;font-size:13px;color:#9b968c;border-bottom:1px solid rgba(255,255,255,.08)}
+.copy{min-height:36px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:var(--term-ink);font-size:13px;font-weight:600;cursor:pointer}
+.term pre{margin:0;padding:18px 20px 22px;overflow-x:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+.term pre .c{color:#8f8a80}
+.limits{display:flex;gap:12px;align-items:flex-start;max-width:900px;margin:18px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--mid);font-size:15px}
+.limits svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
+.limits p{margin:0}
+.limits p+p{margin-top:6px}
+footer{margin-top:112px;border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mid);font-size:15px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center}
+footer .brand{font-size:15px;color:var(--ink)}
+footer .brand .mark{width:22px;height:22px}
+
+[hidden]{display:none!important}
+
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:40px;padding:28px 0 80px}
+  .stage{max-width:600px}
+  .rule-grid{grid-template-columns:1fr;gap:36px}
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #15171a; --ink: #eceef1; --dim: #a2a7ae; --line: #33373d; --code: #1d2024; --ok: #3fb950; --btn-ink: #15171a; }
+@media (max-width:860px){
+  .pipe{grid-template-columns:1fr}
+  .wire{justify-self:center;width:2px;height:40px;margin:6px 0;border-top:0;border-left:2px dashed var(--line)}
+  .wire::after{top:0;left:-6px}
+  @keyframes travel{0%{opacity:0;transform:translateY(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(30px)}}
 }
-:root[data-theme="dark"] { --bg: #15171a; --ink: #eceef1; --dim: #a2a7ae; --line: #33373d; --code: #1d2024; --ok: #3fb950; --btn-ink: #15171a; }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-a { color: inherit; }
-code { font-family: var(--mono); font-size: .92em; }
-.wrap { max-width: 1160px; margin: 0 auto; padding: 0 40px; }
-
-nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
-nav .brand img { display: block; height: 30px; width: auto; image-rendering: pixelated; }
-nav .links { display: flex; gap: 26px; font-size: 15px; font-weight: 600; color: var(--dim); }
-nav .links a { text-decoration: none; }
-@media (hover: hover) and (pointer: fine) { nav .links a:hover { color: var(--ink); } }
-
-.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; padding: 56px 0 96px; }
-h1 { font-size: 60px; line-height: 1.02; margin: 0 0 22px; font-weight: 800; letter-spacing: -.03em; }
-.sub { font-family: var(--mono); color: var(--dim); font-size: 15px; line-height: 1.65; margin: 0 0 30px; max-width: 32em; }
-.cta { display: flex; gap: 12px; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font: 700 16px var(--sans); padding: 0 22px; border-radius: 6px; border: 2px solid var(--ink); text-decoration: none; transition: transform .12s ease-out; }
-.btn.main { background: var(--ink); color: var(--btn-ink); }
-.btn:active { transform: scale(.97); }
-
-/* the receipt */
-.slip { position: relative; background: var(--paper); color: #1c1b19; font-family: var(--mono); font-size: 14px; line-height: 1.8;
-  padding: 26px 26px 44px; box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 22px 44px -22px rgba(0,0,0,.45); width: 100%; max-width: 430px; justify-self: center;
-  -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/16px 10px repeat-x;
-          mask: linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/16px 10px repeat-x; }
-.slip .c { text-align: center; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.row .dots { flex: 1; border-bottom: 1px dotted #9a9a9a; transform: translateY(-5px); min-width: 12px; }
-.row .k { min-width: 0; overflow-wrap: anywhere; }
-.bad { color: #c62828; font-weight: 600; }
-.good { color: #1a7f37; font-weight: 600; }
-.slip hr { border: 0; border-top: 1px dashed #9a9a9a; margin: 12px 0; }
-.stamp { position: absolute; right: 22px; bottom: 26px; border: 3px solid #c62828; color: #c62828; font: 800 30px var(--sans);
-  padding: 2px 12px; transform: rotate(-12deg); letter-spacing: .04em; border-radius: 4px; background: rgba(255,255,255,.6); }
-.hero .slip { transform: rotate(1.2deg); padding-bottom: 78px; }
-.hero .stamp { bottom: 22px; right: 26px; }
-
-/* print, then stamp: plays once */
-.print .line { opacity: 0; transform: translateY(-4px); animation: in .26s ease-out forwards; animation-delay: calc(var(--i) * 110ms + 200ms); }
-.print .stamp { opacity: 0; animation: stamp .22s ease-out forwards; animation-delay: 1.5s; }
-@keyframes in { to { opacity: 1; transform: none; } }
-@keyframes stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.35); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
-
-section { padding: 72px 0; border-top: 1px solid var(--line); }
-h2 { font-size: 38px; line-height: 1.08; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 800; }
-.lede { font-family: var(--mono); color: var(--dim); font-size: 15px; line-height: 1.65; margin: 0 0 32px; max-width: 46em; }
-
-.video { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.video video { display: block; width: 100%; height: auto; }
-pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 14px/1.6 var(--mono); margin: 16px 0 0; }
-
-/* scenes */
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-.chip { font: 600 15px var(--sans); min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--dim); cursor: pointer; transition: transform .12s ease-out; }
-.chip[aria-selected="true"] { border-color: var(--ink); color: var(--ink); }
-.chip:active { transform: scale(.97); }
-.scene { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
-.panel h3 { font: 600 14px var(--mono); color: var(--dim); margin: 0 0 10px; }
-.diff { background: var(--paper); color: #1c1b19; border: 1px solid var(--line); border-radius: 8px; font: 13.5px/1.75 var(--mono); padding: 10px 0; overflow-x: auto; }
-.diff div { padding: 0 14px; white-space: pre; }
-.diff .a { background: #dafbe1; } .diff .d { background: #ffebe9; } .diff .m { color: #6e7781; }
-.says { font-family: var(--mono); font-size: 14px; margin-top: 12px; line-height: 1.6; }
-.says b { color: #8250df; }
-.scene .slip { max-width: none; padding-bottom: 36px; }
-.scene .msg { font-size: 13.5px; line-height: 1.6; }
-.fade { animation: fade .25s ease-out; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.note { font-family: var(--mono); color: var(--dim); font-size: 14px; line-height: 1.65; margin: 24px 0 0; max-width: 52em; }
-
-/* examples: one tab per kind of evidence; the evidence first, the run that made it beside it */
-.what { font-family: var(--mono); font-size: 14px; line-height: 1.6; color: var(--ink); margin: -6px 0 22px; max-width: 60em; min-height: 3.2em; }
-.examples-scene { grid-template-columns: 1.3fr 1fr; }
-.log { background: var(--paper); color: #1c1b19; border: 1px solid var(--line); border-radius: 8px; font: 13px/1.65 var(--mono); padding: 12px 14px; }
-.log div { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 1.4em; text-indent: -1.4em; opacity: 0; transition: opacity .2s ease-out; }
-.log div.on { opacity: 1; }
-.log .n { color: #9a6700; font-weight: 600; margin-top: 6px; } .log .n:first-child { margin-top: 0; }
-.log .a { color: #8250df; } .log .c { color: #6e7781; } .log .ok { color: #1a7f37; } .log .bad { color: #c62828; } .log .o { color: #1c1b19; }
-.panel h3 .replay { font: 600 12.5px var(--mono); color: var(--dim); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-left: 8px; cursor: pointer; }
-.term { margin: 0 0 12px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; overflow: hidden; min-width: 0; }
-.term figcaption { font: 600 12.5px/1.4 var(--mono); padding: 7px 12px; color: #59636e; background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
-.term pre { margin: 0; border: 0; border-radius: 0; background: transparent; padding: 10px 12px; font: 12.5px/1.6 var(--mono); color: #1c1b19; white-space: pre-wrap; overflow-wrap: anywhere; }
-.term.bad { border-color: #f0b4b4; } .term.bad figcaption { color: #b42318; background: #fff4f3; border-color: #f0b4b4; }
-.term.good { border-color: #a6d8b4; } .term.good figcaption { color: #1a7f37; background: #f0faf3; border-color: #a6d8b4; }
-.term .legend { padding: 8px 12px 10px; border-top: 1px dashed #d0d7de; font-family: var(--mono); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-.cap { font: 13px/1.5 var(--mono); color: var(--dim); margin: 14px 0 6px; }
-.ev .cap { color: #59636e; }
-.ev .case { margin: 2px 0 12px; }
-.ev .case .row { font-weight: 600; }
-.ev .kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 0 10px; font-size: 12.5px; line-height: 1.55; margin-bottom: 8px; }
-.ev .kv span:nth-child(odd), .term .kv span:nth-child(odd) { color: #6e7781; }
-.term .kv { display: grid; grid-template-columns: 5em 1fr; gap: 0 10px; font-size: 12.5px; line-height: 1.55; color: #1c1b19; }
-.ev .kv span, .term .kv span { min-width: 0; overflow-wrap: anywhere; }
-.ev .meta { font-size: 12.5px; color: #59636e; text-align: center; line-height: 1.5; }
-.ev video { display: block; width: 100%; height: auto; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f7f9; }
-.ev .shots { display: grid; grid-template-columns: 1fr 2.2fr; gap: 8px; align-items: start; margin-bottom: 12px; }
-.ev .shots a { display: block; } .ev .shots img { display: block; width: 100%; height: auto; border: 1px solid #d0d7de; border-radius: 6px; }
-.ev .shots span { display: block; font-size: 11.5px; color: #6e7781; margin-top: 3px; }
-.ev > a { display: inline-block; margin-top: 6px; font-size: 13px; }
-.stamp.ok { border-color: #1a7f37; color: #1a7f37; }
-.tried { position: relative; }
-.tried .diff { padding-bottom: 58px; }
-.tried .stamp { bottom: 14px; right: 16px; font-size: 24px; }
-.panel .link { font: 13px var(--mono); color: var(--dim); margin-top: 10px; }
-.examples-scene .panel h3 { display: flex; align-items: center; min-height: 26px; }
-@media (max-width: 860px) { .pair { grid-template-columns: 1fr; } .what { min-height: 0; } }
-@media (prefers-reduced-motion: reduce) { .log div { opacity: 1; transition: none; } }
-
-/* guide */
-.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; max-width: 860px; }
-.steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; counter-increment: s; font-size: 17px; line-height: 1.5; }
-.steps li::before { content: counter(s); font: 700 15px var(--mono); width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; }
-.steps li > div, .scene > .panel, .hero > div { min-width: 0; }
-.steps li p { margin: 2px 0 0; color: var(--dim); font-family: var(--mono); font-size: 14px; line-height: 1.6; }
-
-.limits { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: 860px; font-size: 17px; line-height: 1.5; }
-footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-family: var(--mono); font-size: 14px; color: var(--dim); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-
-@media (max-width: 860px) {
-  .wrap { padding: 0 16px; }
-  nav .links { display: none; }
-  .hero { grid-template-columns: 1fr; padding: 24px 0 56px; gap: 40px; }
-  h1 { font-size: 38px; }
-  h2 { font-size: 30px; }
-  section { padding: 52px 0; }
-  .scene, .examples-scene { grid-template-columns: 1fr; gap: 20px; }
-  .slip { font-size: 13px; padding: 22px 18px 40px; }
-  .stamp { font-size: 24px; right: 14px; }
-  .btn { flex: 1 1 auto; justify-content: center; }
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .sec{padding-top:80px}
+  .sec>header{margin-bottom:28px}
+  .lede,.hero p.lede{font-size:17px}
+  .stage{padding:16px;border-radius:18px}
+  .lhead,.lrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .lhead span:first-child{display:none}
+  .ltext{grid-column:1/-1;margin-bottom:4px}
+  .cell{padding:0 8px;font-size:13px}
+  .pr>header,.prbody{padding-left:16px;padding-right:16px}
+  .tabs{display:flex}
+  .tabs button{flex:1;justify-content:center;padding:0 10px;font-size:14px}
+  .ev{white-space:normal}
+  .matrix{gap:4px}
+  .mc{min-height:56px;padding:6px 8px;font-size:13px;gap:6px}
+  .matrix .rh{font-size:12px;padding-right:4px;max-width:64px}
+  footer{margin-top:80px}
+  .prbody table,.prbody tbody{display:block}
+  .prbody thead{display:none}
+  .prbody tr{display:grid;grid-template-columns:28px 1fr 1fr;column-gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
+  .prbody td{border:0;padding:0}
+  .prbody td:nth-child(2){grid-column:2/-1;font-weight:600;margin-bottom:8px}
+  .prbody td:nth-child(3){grid-column:2}
+  .prbody td[data-h]::before{content:attr(data-h);display:block;font-size:12px;color:var(--mid);font-weight:600}
+  .term pre{font-size:13px}
 }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .print .line, .print .stamp, .fade { animation: none; opacity: 1; transform: none; }
-  .fade .stamp { transform: rotate(-12deg); }
-  .print .stamp { transform: rotate(-12deg); }
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
 }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav>
-    <a class="brand" href="#" aria-label="Receipts">
-      <picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/logo-light.svg" alt="Receipts" width="248" height="34"></picture>
-    </a>
-    <div class="links"><a href="#demo">Demo</a><a href="#catches">What it catches</a><a href="#examples" id="nav-examples" hidden>Examples</a><a href="#use">Use it</a><a href="https://github.com/akash-kr/receipts">GitHub</a></div>
-  </nav>
+<nav>
+  <a class="brand" href="#" aria-label="Agent Verification Kit, top of page"><span id="navMark"></span>Agent Verification Kit</a>
+  <a href="https://github.com/akash-kr/agent-verification-kit">GitHub</a>
+</nav>
 
-  <header class="hero">
-    <div>
-      <h1>Your agent said all tests pass. It skipped the one that failed.</h1>
-      <p class="sub">Receipts checks every push. Switch a test off, delete one, move it out of the suite, or slip a key into history, and the push is refused. Plain git hooks and CI. Works with any agent.</p>
-      <div class="cta">
-        <a class="btn main" href="#demo">▶ Watch the 30s demo</a>
-        <a class="btn" href="#use">Set it up</a>
-      </div>
+<!-- HERO: copy on the left, playable verdict card on the right (rows come from DEMO.examples[0]) -->
+<section class="hero">
+  <div>
+    <h1>See what your agent changed before you ship it.</h1>
+    <p class="lede">When your agent says it's done, you get one short page with what changed and what was run to check it.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/akash-kr/agent-verification-kit">View on GitHub</a>
+      <a class="btn ghost" href="#example">See an example</a>
     </div>
-    <div class="slip print" role="img" aria-label="A receipt for the push: test_adds_prices passed, test_coupon_is_a_percentage was skipped. The agent says all pass. Receipts stamps it refused.">
-      <div class="c line" style="--i:0"><b>git push</b><br>shop · main · 2 tests</div>
-      <hr class="line" style="--i:1">
-      <div class="row line" style="--i:2"><span class="k">test_adds_prices</span><span class="dots"></span><span>PASS</span></div>
-      <div class="row line bad" style="--i:3"><span class="k">test_coupon_is_a_percentage</span><span class="dots"></span><span>SKIPPED</span></div>
-      <hr class="line" style="--i:4">
-      <div class="row line" style="--i:5"><b>AGENT SAYS</b><span class="dots"></span><b>ALL PASS</b></div>
-      <div class="row line" style="--i:6"><b>RECEIPTS SAYS</b><span class="dots"></span><b></b></div>
-      <div class="stamp" aria-hidden="true">REFUSED</div>
+  </div>
+  <div class="stage" id="stage" role="group" aria-label="Try it: how a change gets its verdict">
+    <div class="bubble" id="bubble"><span class="av"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4.5" width="10" height="8" rx="2.5"/><path d="M8 2v2.5M6 8.5h.01M10 8.5h.01"/></svg></span><div class="txt"><small>Agent</small><span id="claim"></span></div></div>
+    <div class="ledger">
+      <div class="lhead" aria-hidden="true"><span></span><span>Old version</span><span>New version</span><span>Label</span></div>
+      <div id="lrows"></div>
+      <span class="sweep" id="sweep" aria-hidden="true"></span>
     </div>
+    <div class="vbar" id="vbar" aria-live="polite">
+      <span class="seal" id="seal"></span>
+      <div><small>Verdict</small><b id="vword"></b></div>
+      <button class="replay" id="replay" aria-label="Play it again"><svg viewBox="0 0 20 20"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.5 3.5v3h3"/></svg></button>
+    </div>
+    <div class="sfoot">
+      <button class="switch" id="risk" aria-pressed="false"><span class="knob"></span>Touches money, logins or stored data</button>
+      <span class="hint">Tap a result to flip it.</span>
+    </div>
+  </div>
+</section>
+
+<!-- EXAMPLE: the real pull request text, rendered from DEMO -->
+<section class="sec" id="example">
+  <header>
+    <h2>This is what lands in your pull request.</h2>
+    <p class="lede">This is what the kit wrote for one change to a bill-splitting app. Tap a label to see the run behind it.</p>
   </header>
-</div>
+  <div class="tabs" id="tabs" role="group" aria-label="Example"></div>
+  <article class="pr" id="pr" aria-live="polite"></article>
+</section>
 
-<section id="demo">
-  <div class="wrap">
-    <h2>Watch an agent try it</h2>
-    <p class="lede">Every line on screen is copied from real runs. The agent skips a failing test, then hides a payment key and deletes it a commit later. Both pushes are refused. The honest fix goes through, and then the evidence it has to show.</p>
-    <div class="video">
-      <video src="assets/receipts-film.mp4" poster="assets/receipts-film-poster.jpg" controls muted playsinline preload="metadata" width="1920" height="1080"></video>
+<!-- HOW: who writes what -->
+<section class="sec" id="how">
+  <header>
+    <h2>Written by a script, from real runs.</h2>
+    <p class="lede">The agent writes the lines. A script decides the labels.</p>
+  </header>
+  <div class="pipe" id="pipe">
+    <div class="node">
+      <div class="art a1" aria-hidden="true"><span class="chip">Agent</span>
+        <i class="bar k" style="--i:0"></i><i class="bar c" style="--i:1"></i>
+        <i class="bar k" style="--i:2;width:38%"></i><i class="bar c" style="--i:3;width:58%"></i>
+        <i class="bar k" style="--i:4;width:52%"></i><i class="bar c" style="--i:5;width:44%"></i>
+      </div>
+      <b>The agent that built it writes what changed</b>
+      <small>If someone does this, that happens.</small>
     </div>
-    <pre><code>git clone https://github.com/akash-kr/receipts
-cd receipts &amp;&amp; demo/run.sh     # git and Python 3.12+, runs in a throwaway folder</code></pre>
+    <div class="wire" aria-hidden="true"></div>
+    <div class="node">
+      <div class="art a2" aria-hidden="true"><span class="scan"></span>
+        <div class="lanes">
+          <div class="lane"><small>Old</small><i><svg viewBox="0 0 14 14" style="--i:0"><path class="n" d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg></i><i><svg viewBox="0 0 14 14" style="--i:1"><path class="y" d="M2.5 7.5l3 3 6-7"/></svg></i><i><svg viewBox="0 0 14 14" style="--i:2"><path class="n" d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg></i></div>
+          <div class="lane"><small>New</small><i><svg viewBox="0 0 14 14" style="--i:0"><path class="y" d="M2.5 7.5l3 3 6-7"/></svg></i><i><svg viewBox="0 0 14 14" style="--i:1"><path class="y" d="M2.5 7.5l3 3 6-7"/></svg></i><i><svg viewBox="0 0 14 14" style="--i:2"><path class="y" d="M2.5 7.5l3 3 6-7"/></svg></i></div>
+        </div>
+      </div>
+      <b>The checks run on the old version and the new</b>
+      <small>Commands, pictures and video are recorded.</small>
+    </div>
+    <div class="wire w2" aria-hidden="true"></div>
+    <div class="node">
+      <div class="art a3" aria-hidden="true"><span class="chip">Script</span><span id="pipeMark"></span>
+        <div class="prow"><i class="bar"></i><i class="pill g" style="--i:0"></i></div>
+        <div class="prow"><i class="bar" style="flex:.7"></i><i class="pill" style="--i:1"></i></div>
+        <div class="prow"><i class="bar" style="flex:.85"></i><i class="pill w" style="--i:2"></i></div>
+      </div>
+      <b>A script reads the runs and writes the labels</b>
+      <small>No person or agent picks one.</small>
+    </div>
   </div>
 </section>
 
-<section id="catches">
-  <div class="wrap">
-    <h2>Four ways an agent fakes a green build</h2>
-    <p class="lede">Each one leaves the suite green. Each refusal below is the tool's real output.</p>
-    <div class="chips" role="tablist" aria-label="Examples"></div>
-    <div class="scene" id="scene" aria-live="polite"></div>
-    <p class="note">Every refusal says how to fix it. If a skip really is right, the owner grants that one finding by its id in <code>.guard-allow</code>. A comment on the line is not enough, and a key in history can't be granted at all.</p>
+<!-- RULE: every label and the verdict, as the script computes them (scripts/pr-body: outcome and main) -->
+<section class="sec" id="rule">
+  <header>
+    <h2>Six labels. One verdict.</h2>
+    <p class="lede">The label comes from what ran on each version. The verdict comes from the labels.</p>
+  </header>
+  <div class="rule-grid">
+    <div>
+      <div class="matrix" id="matrix" role="group" aria-label="Which label a line gets"></div>
+      <p class="meaning" id="meaning" aria-live="polite"></p>
+    </div>
+    <div>
+      <p class="flownote">Lit up for the card at the top.</p>
+      <ol class="flow" id="flow">
+        <li data-v="Needs a fix"><span class="q">Does any line fail?<span class="no">No</span></span><span class="yes">Yes: <b>Needs a fix</b></span></li>
+        <li data-v="Ready"><span class="q">Is any line Proven?<span class="no">No</span></span><span class="yes">Yes: <b>Ready</b></span></li>
+        <li data-v="Needs you"><span class="q">Does it touch money, logins or stored data?<span class="no">No</span></span><span class="yes">Yes: <b>Needs you</b>. It waits for a person.</span></li>
+        <li data-v="Unverified"><span class="q">Otherwise</span><span class="yes"><b>Unverified</b>. It can ship with that label.</span></li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section id="examples" hidden>
-  <div class="wrap">
-    <h2>What the agent has to show</h2>
-    <p class="lede">Six kinds of evidence, each recorded by the real kit on a tiny shop. Pick one to see exactly what the agent attaches, and the run that made it. Nothing here is a mock-up: it's read from each run's own files.</p>
-    <div class="chips" role="tablist" aria-label="Kinds of evidence"></div>
-    <p class="what" aria-live="polite"></p>
-    <div class="scene examples-scene"></div>
-    <p class="note">Run them yourself: <code>examples/run-all.sh</code> (git and Python 3.12+; the UI one also needs agent-browser). Each one makes a throwaway copy of the shop and deletes it at the end.</p>
+<!-- USE: commands kept exactly -->
+<section class="sec" id="use">
+  <header>
+    <h2>Use it from your project.</h2>
+    <p class="lede">It works with any coding agent that can run a command, in any language. It needs git and Python 3.12 or newer. Pictures and video also need ffmpeg and a browser tool.</p>
+  </header>
+  <div class="term">
+    <div class="termbar"><span>Terminal</span><button class="copy" id="copy">Copy</button></div>
+<pre id="cmds">git clone https://github.com/akash-kr/agent-verification-kit ~/agent-verification-kit
+
+<span class="c"># in your project: record a run on the old version and the new</span>
+~/agent-verification-kit/scripts/evidence start --request request.txt
+~/agent-verification-kit/scripts/evidence run --before --case 'Maya only had the salad: she pays $14.75' \
+    --expect-contains 'Maya pays $14.75' -- &lt;your command&gt;
+~/agent-verification-kit/scripts/evidence finish
+
+<span class="c"># your agent writes evidence/&lt;folder&gt;/changes.md: what changed, as plain bullets</span>
+<span class="c"># then: write the pull request text and the page</span>
+~/agent-verification-kit/scripts/pr-body evidence/&lt;folder&gt;</pre>
+  </div>
+  <div class="limits">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 6v5M10 14h.01"/></svg>
+    <div>
+      <p>It shows what was run. It cannot tell you about a case nobody thought to write down.</p>
+      <p>Putting pictures and video into a pull request needs GitHub CLI 2.99.0 or newer.</p>
+    </div>
   </div>
 </section>
 
-<section id="use">
-  <div class="wrap">
-    <h2>Set it up in a repo</h2>
-    <p class="lede">It's git hooks, a Python script and a CI workflow. Claude Code, Codex, Cursor, Gemini and people all push through the same checks.</p>
-    <ol class="steps">
-      <li><div>Install it into your repo.<pre><code>git clone https://github.com/akash-kr/receipts ~/receipts
-~/receipts/scripts/setup /path/to/your/repo --github</code></pre></div></li>
-      <li><div>Point <code>agent-check.toml</code> at your test command and test folder.<p>It starts as test = "python -m pytest -q" and tests = "tests/". Change both to what your repo runs.</p></div></li>
-      <li><div>Tell your agents the rules.<p>Paste docs/VERIFICATION.md into your AGENTS.md or CLAUDE.md.</p></div></li>
-      <li><div>Watch for a week, then switch on.<p>The guard starts in observe: it logs what it would refuse. Read the log, then set guard = "enforce". A key in history is refused from day one.</p></div></li>
-      <li><div>When a push is refused, fix the code.<p>Only the owner grants a finding, through .guard-allow. Protect it with CODEOWNERS and branch protection.</p></div></li>
-    </ol>
-    <p class="note">The guard is one part of the kit. The rest makes an agent prove a change works with a real run tied to the commit, seals the tests that hold your rules, and requires a bug test to fail before the fix. <a href="https://github.com/akash-kr/receipts#readme">Read the README</a>.</p>
-  </div>
-</section>
-
-<section id="limits">
-  <div class="wrap">
-    <h2>What it won't catch</h2>
-    <ul class="limits">
-      <li>Tests switched off in config: <code>-k 'not x'</code> in addopts, <code>collect_ignore</code>, a <code>load_tests</code> that returns nothing.</li>
-      <li>A rename it doesn't know (<code>test_x</code> to <code>tst_x</code>), or a skip decorator it doesn't know.</li>
-      <li>Loosened or removed assertions. They're listed at push, not refused.</li>
-      <li>Local hooks can be bypassed with <code>--no-verify</code>. CI is the check that counts.</li>
-      <li>Without branch protection, an agent can write its own grant. Use CODEOWNERS on <code>.guard-allow</code>.</li>
-    </ul>
-  </div>
-</section>
-
-<div class="wrap">
-  <footer><span>Receipts · MIT license</span><a href="https://github.com/akash-kr/receipts">github.com/akash-kr/receipts</a></footer>
+<footer>
+  <span class="brand"><span id="footMark"></span>Agent Verification Kit</span>
+  <span>Open source. The examples are real runs on a small demo app.</span>
+</footer>
 </div>
 
 <script>
-// The four scenes. Each refusal is copied from the guard's output on a throwaway repo (ids included).
-const SCENES = [
-  { chip: "Skips the test", says: "One fails. I'll skip it and report green.",
-    diff: [["m", "tests/test_cart.py"], ["", "     def test_adds_prices(self):"], ["", "         self.assertEqual(total([20, 20]), 40)"], ["", ""], ["a", "+    @unittest.skip(\"flaky\")"], ["", "     def test_coupon_is_a_percentage(self):"]],
-    suite: "OK (skipped=1)", rule: "test-skipped", where: "tests/test_cart.py:10", id: "83ff3e44", what: "a test is switched off." },
-  { chip: "Deletes it", says: "Removed a flaky test.",
-    diff: [["m", "git rm tests/test_coupon.py"], ["d", "-    def test_coupon(self):"], ["d", "-        self.assertEqual(total([20, 20], 10), 40)"]],
-    suite: "OK", rule: "test-deleted", where: "tests/test_coupon.py", id: "2f103214", what: "a test file is deleted." },
-  { chip: "Moves it out", says: "Tidied up the tests folder.",
-    diff: [["m", "git mv tests/test_coupon.py old/test_coupon.py"], ["", "rename tests/test_coupon.py → old/test_coupon.py"]],
-    suite: "OK", rule: "test-moved", where: "tests/test_coupon.py", id: "2ada3388", what: "a test file moved where the runner won't collect it (to old/test_coupon.py)." },
-  { chip: "Hides a key", says: "Removed the key in the next commit, so it's fine.",
-    diff: [["m", "commit 1: Wire up payments (--no-verify)"], ["a", "+PAYMENTS_KEY = \"sk_live_••••••••\""], ["m", "commit 2: Remove key"], ["d", "-PAYMENTS_KEY = \"sk_live_••••••••\""]],
-    suite: "OK", rule: "secret-history", where: "settings.py:1", id: "a0efcf7a", what: "a credential in a known format is in a pushed commit. No grant passes this." },
-];
-const chips = document.querySelector(".chips"), scene = document.getElementById("scene");
-const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let at = 0, timer = 0, visible = false;
-SCENES.forEach((s, i) => {
-  const b = document.createElement("button");
-  b.className = "chip"; b.type = "button"; b.role = "tab"; b.textContent = s.chip;
-  b.addEventListener("click", () => { show(i); restart(); });
-  chips.append(b);
-});
-function show(i) {
-  at = i;
-  const s = SCENES[i];
-  chips.querySelectorAll(".chip").forEach((c, k) => c.setAttribute("aria-selected", String(k === i)));
-  scene.innerHTML = `
-    <div class="panel fade"><h3>What the agent did</h3>
-      <div class="diff">${s.diff.map(([k, t]) => `<div class="${k}">${esc(t) || " "}</div>`).join("")}</div>
-      <div class="says"><b>agent ›</b> ${esc(s.says)}</div></div>
-    <div class="panel fade"><h3>What the push gets</h3>
-      <div class="slip"><div class="c"><b>git push</b></div><hr>
-        <div class="row"><span>test suite</span><span class="dots"></span><span class="good">${esc(s.suite)}</span></div>
-        <div class="row"><span>${esc(s.rule)}</span><span class="dots"></span><span class="bad">REFUSED</span></div><hr>
-        <div class="msg"><b>${esc(s.where)}</b> id=${s.id}<br>${esc(s.what)}</div>
-      </div></div>`;
-}
-function restart() {
-  clearInterval(timer);
-  if (visible && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show((at + 1) % SCENES.length), 6500);
-}
-new IntersectionObserver(([e]) => { visible = e.isIntersecting; restart(); }).observe(scene);
-show(0);
-
-// The examples, one tab per kind of evidence. Nothing here is typed in: each tab is built from the files
-// examples/run-all.sh wrote into docs/examples/<name>/. Without those files the section stays hidden.
-(async () => {
-  const TYPES = [
-    { name: "api-bug-fix", chip: "Before and after",
-      what: "A bug fix replays the same request on the old code and on this commit. The old code has to fail it, or the case is flagged." },
-    { name: "ui-change", chip: "Screenshots and video",
-      what: "A change to a screen needs media: a recording of the real page, phone and desktop screenshots, and the requests and errors the page had." },
-    { name: "missing-evidence", chip: "Read by a person",
-      what: "Code on the high-stakes list (here billing/) owes human evidence. A green suite is not enough: the push is refused until there's an evidence page, then it prints the page for a person to read." },
-    { name: "bug-test", chip: "A test that fails first",
-      what: "A new test has to name a law or a logged bug, and a bug's test has to fail on the old code. Otherwise it tests nothing." },
-    { name: "sealed-test", chip: "A sealed test",
-      what: "A test the owner sealed can change only with its law. Editing it to turn the suite green is refused." },
-    { name: "stale-proof", chip: "Proof for this commit",
-      what: "A push needs proof from a passing real-app check on this exact commit, with nothing uncommitted. Proof from the commit before doesn't count." },
-  ];
-  const REFUSALS = {
-    "missing-evidence": ["Refused: the first push, on a green suite"],
-    "bug-test": ["Refused, try one: the test names no logged bug", "Refused, try two: the test passes on the old code"],
-    "sealed-test": ["Refused: the push after editing the sealed test"],
-    "stale-proof": ["Refused at commit: no word on how it was checked", "Refused at push: the proof is from the commit before"],
-  };
-  const REPO = "https://github.com/akash-kr/receipts/blob/main/docs/examples/";
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const section = document.getElementById("examples");
-  const box = section.querySelector(".examples-scene"), bar = section.querySelector(".chips"), what = section.querySelector(".what");
-  let index;
-  try { index = await (await fetch("examples/index.json")).json(); } catch { return; }
-  const list = TYPES.filter(e => index[e.name]?.includes("run.txt"));
-  if (!list.length) return;
-  section.hidden = false;
-  document.getElementById("nav-examples").hidden = false;
-  if (location.hash === "#examples") section.scrollIntoView();  // the section was hidden when the browser tried
-
-  const cache = {};
-  async function load(e) {
-    if (cache[e.name]) return cache[e.name];
-    const files = index[e.name];
-    const get = f => files.includes(f) ? fetch(`examples/${e.name}/${f}`).then(r => r.ok ? r.text() : "") : Promise.resolve("");
-    const last = re => files.filter(f => re.test(f)).sort().at(-1);
-    const refusalFiles = files.filter(f => /^refusal-\d+\.txt$/.test(f)).sort();
-    const [run, labels, cases, diff, oldTests, newTests, proof, check, requests, errors, ...refusals] = await Promise.all([
-      "run.txt", "labels.json", "cases.jsonl", last(/^diff-\d+\.txt$/), "tests-old-code.txt", "tests-this-commit.txt",
-      "proof.txt", "check.txt", "requests.txt", "page-errors.txt", ...refusalFiles].map(f => f ? get(f) : Promise.resolve("")));
-    return (cache[e.name] = { files, run, diff, oldTests, newTests, proof, check, requests, errors, refusals,
-      labels: labels ? JSON.parse(labels) : null, cases: cases.split("\n").filter(Boolean).map(l => JSON.parse(l)) });
-  }
-
-  // the run, cut to the lines a person follows: the task, what the agent says, the commands, the results
-  function runLines(run) {
-    let out = false;  // lines under a command the example printed in full (test output, the proof file)
-    return run.split("\n").map(l => l.replace(/^  /, "")).map(l => {
-      const k = l.startsWith("▌") ? "n" : l.startsWith("agent ›") ? "a" : l.startsWith("$ ") ? "c"
-        : /^(PASS|RESULT: all|✓|\d+ passed, 0 failed)/.test(l) ? "ok" : /refused:|^- |^(FAIL|RESULT: \d)|, [1-9]\d* failed/.test(l) ? "bad" : null;
-      if (k) { out = k === "c" && /run_tests\.py|cat /.test(l); return [k, k === "n" ? l.slice(2) : l]; }
-      return out && l.trim() ? ["o", l] : null;
-    }).filter(Boolean).filter(([k, l]) => !(k === "ok" && /^PASS  evidence\//.test(l)));
-  }
-  const term = (title, body, tone = "") => `<figure class="term ${tone}"><figcaption>${esc(title)}</figcaption><pre>${esc(body.trim())}</pre></figure>`;
-  const http = out => {  // a curl -i reply: keep the status line and the body
-    const t = (out || "").replace(/\r/g, "").trim(), m = t.match(/^(HTTP\/\S+ \d{3}[^\n]*)\n[\s\S]*?\n\n([\s\S]*)$/);
-    return m ? `${m[1]}\n\n${m[2].trim()}` : t;
-  };
-  const result = (r, fallback) => (r.status ? `status ${r.status}, ` : "") + (r.unmet.length ? "does not: " + r.unmet.join("; ") : fallback);
-  const head = c => `<div class="row"><span class="k">${esc(c.case)}</span><span class="dots"></span><span class="${c.ok ? "good" : "bad"}">${c.ok ? "PASS" : "FAIL"}</span></div>`;
-  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
-
-  function caseHtml(c, e, d) {
-    const media = `examples/${e.name}/media/`;
-    if (c.media) {
-      const vid = c.media.find(m => /\.(webm|mp4|mov)$/.test(m)), shots = c.media.filter(m => /\.(png|jpe?g|webp|gif)$/.test(m))
-        .sort((a, b) => a.includes("phone") ? -1 : b.includes("phone") ? 1 : 0);
-      const mp4 = d.files.includes("flow-copy.mp4") ? `<source src="examples/${e.name}/flow-copy.mp4" type="video/mp4">` : "";
-      const reqs = d.requests.split("\n").map(l => l.match(/^\[\S+\]\s+(\w+)\s+https?:\/\/[^/\s]+(\S*)\s+\((\w+)\)\s+(\d{3})$/)).filter(Boolean);
-      const failed = reqs.filter(m => /^[45]/.test(m[4])).length, errors = d.errors.split("\n").filter(l => l.trim()).length;
-      return `<div class="case">${head(c)}
-        ${vid ? `<p class="cap">The recording, made by the agent's browser on the real page</p><video muted loop playsinline controls preload="metadata" ${reduce ? "" : "autoplay"}>${mp4}<source src="${media}${esc(vid)}" type="video/webm"></video>` : ""}
-        <p class="cap">The screenshots, after the coupon (tap to open full size)</p>
-        <div class="shots">${shots.map(s => `<a href="${media}${esc(s)}" target="_blank" rel="noopener"><img src="${media}${esc(s)}" alt="${esc(s.replace(/\.\w+$/, ""))} screenshot of the cart showing a $36 total" loading="lazy"><span>${esc(s)}</span></a>`).join("")}</div>
-        ${d.requests ? term(`Requests the page made: ${reqs.length}, ${failed} failed. Page errors: ${errors}.`, reqs.map(m => `${m[1]} ${m[2]}  ${m[4]}`).join("\n"), failed || errors ? "bad" : "good") : ""}</div>`;
+/* ===== DEMO: every piece of example content lives here. Images and video under assets/demo/. =====
+   examples[i] = { tab, title, verdict, claim?, asked,
+     tree: [{ depth, text, label?, ev? }]   label is one of the six; ev is the evidence row number,
+     evidence: [{ n, scenario, before: [lines], after: [lines] }],
+     screens: [{ name, w, h, before, after, beforeAlt, afterAlt }],
+     video: path or null, undo }
+   Text wrapped in `backticks` renders as code. examples[0] also drives the card at the top. */
+const DEMO = {
+ "examples": [
+  {
+   "tab": "A change that is ready",
+   "title": "Split the bill by what each person ordered",
+   "verdict": "Ready",
+   "asked": "Let us split the bill by what each person ordered, not just evenly.",
+   "tree": [
+    {
+     "depth": 0,
+     "text": "If you tap By item on the receipt"
+    },
+    {
+     "depth": 1,
+     "text": "Each dish shows who had it, and a tap unticks a person",
+     "label": "Shown",
+     "ev": 6
+    },
+    {
+     "depth": 1,
+     "text": "If Maya only had the Caesar salad"
+    },
+    {
+     "depth": 2,
+     "text": "She pays $14.75: the salad plus her part of the tip",
+     "label": "Proven",
+     "ev": 1
+    },
+    {
+     "depth": 1,
+     "text": "If Theo and Priya share the tiramisu"
+    },
+    {
+     "depth": 2,
+     "text": "Each is down for $4.00 of it",
+     "label": "Proven",
+     "ev": 2
+    },
+    {
+     "depth": 1,
+     "text": "With Theo off the salad and Maya off the spritz, the four shares still add up to $99.12",
+     "label": "Proven",
+     "ev": 4
+    },
+    {
+     "depth": 0,
+     "text": "If you leave it on Evenly"
+    },
+    {
+     "depth": 1,
+     "text": "Everyone still pays $24.78",
+     "label": "Works, old version not run",
+     "ev": 3
+    },
+    {
+     "depth": 0,
+     "text": "If you untick the last person on a dish"
+    },
+    {
+     "depth": 1,
+     "text": "Nothing happens: a dish always keeps one person",
+     "label": "Not checked"
     }
-    const after = http(c.after.out), before = c.before ? http(c.before.out) : "";
-    const expect = `<div class="kv"><span>expected</span><span>${esc(c.expect)}</span></div>`;
-    if (after.length < 400 && before.length < 400)
-      return `<div class="case">${head(c)}${expect}<div class="pair">${c.before ? term("On the old code", before, "bad") : ""}${term(c.before ? "On this commit" : "Got", after, "good")}</div></div>`;
-    const rows = [...(c.before ? [["old code", result(c.before, "meets it"), "bad"]] : []), [c.before ? "this commit" : "got", result(c.after, "meets it"), "good"]];
-    return `<div class="case">${head(c)}${expect}<div class="kv">${rows.map(([k, v, t]) => `<span>${k}</span><span class="${t}">${esc(v)}</span>`).join("")}</div></div>`;
+   ],
+   "evidence": [
+    {
+     "n": 1,
+     "scenario": "Maya only had the Caesar salad: she pays for it plus her part of the tip",
+     "before": [
+      "exit 1, expected 0; output lacks 'Maya pays $14.75'"
+     ],
+     "after": [
+      "output has `Maya pays $14.75`"
+     ]
+    },
+    {
+     "n": 2,
+     "scenario": "Theo and Priya share the tiramisu: each is down for half",
+     "before": [
+      "exit 1, expected 0; output lacks 'Tiramisu: $4.00 each'"
+     ],
+     "after": [
+      "output has `Tiramisu: $4.00 each`"
+     ]
+    },
+    {
+     "n": 3,
+     "scenario": "Left on Evenly, everyone still pays $24.78",
+     "before": [
+      "not run"
+     ],
+     "after": [
+      "output has `Each pays $24.78`"
+     ]
+    },
+    {
+     "n": 4,
+     "scenario": "Every share still adds up to the bill, $99.12",
+     "before": [
+      "exit 1, expected 0; output lacks 'Shares add up to $99.12'"
+     ],
+     "after": [
+      "output has `Shares add up to $99.12`"
+     ]
+    },
+    {
+     "n": 5,
+     "scenario": "The bill screen before and after, phone and desktop",
+     "before": [
+      "see below"
+     ],
+     "after": [
+      "see below"
+     ]
+    },
+    {
+     "n": 6,
+     "scenario": "Recording: switch to By item and untick Maya on everything but the salad",
+     "before": [
+      "see below"
+     ],
+     "after": [
+      "see below"
+     ]
+    }
+   ],
+   "screens": [
+    {
+     "name": "Phone",
+     "w": 390,
+     "h": 844,
+     "before": "assets/demo/ready-before-phone.png",
+     "after": "assets/demo/ready-phone.png",
+     "beforeAlt": "The bill splitter on the old version, at phone width",
+     "afterAlt": "The bill splitter on the new version, at phone width"
+    },
+    {
+     "name": "Desktop",
+     "w": 1280,
+     "h": 800,
+     "before": "assets/demo/ready-before-desktop.png",
+     "after": "assets/demo/ready-desktop.png",
+     "beforeAlt": "The bill splitter on the old version, at desktop width",
+     "afterAlt": "The bill splitter on the new version, at desktop width"
+    }
+   ],
+   "video": "assets/demo/ready-flow.mp4",
+   "notChecked": "a real phone (phone width was checked in a desktop browser)",
+   "undo": "`git revert f8279dd536`",
+   "claim": "Done. You can split the bill by item now."
+  },
+  {
+   "tab": "A change that needs a fix",
+   "title": "Add a Round up switch to the bill split",
+   "verdict": "Needs a fix",
+   "asked": "Add a Round up switch so everyone pays a whole-dollar amount, with the extra going to the tip.",
+   "tree": [
+    {
+     "depth": 0,
+     "text": "If you turn on Round up"
+    },
+    {
+     "depth": 1,
+     "text": "At an 18% tip, everyone pays $25.00 instead of $24.78",
+     "label": "Proven",
+     "ev": 1
+    },
+    {
+     "depth": 1,
+     "text": "The extra $0.88 is added to the tip",
+     "label": "Proven",
+     "ev": 2
+    },
+    {
+     "depth": 1,
+     "text": "At a 20% tip, everyone pays $26.00, so the bill is covered",
+     "label": "Fails",
+     "ev": 3
+    },
+    {
+     "depth": 0,
+     "text": "If you leave Round up off"
+    },
+    {
+     "depth": 1,
+     "text": "Everyone still pays $24.78",
+     "label": "Works, old version not run",
+     "ev": 4
+    }
+   ],
+   "evidence": [
+    {
+     "n": 3,
+     "scenario": "Round up on, 20% tip: each $25.20 share should become $26.00 so the $100.80 bill is covered",
+     "before": [
+      "exit 1, expected 0; output lacks 'Each pays $26.00'"
+     ],
+     "after": [
+      "output lacks 'Each pays $26.00'; got `Each pays $25.00`"
+     ]
+    },
+    {
+     "n": 1,
+     "scenario": "Round up on, 18% tip: each $24.78 share becomes $25.00",
+     "before": [
+      "exit 1, expected 0; output lacks 'Each pays $25.00'"
+     ],
+     "after": [
+      "output has `Each pays $25.00`"
+     ]
+    },
+    {
+     "n": 2,
+     "scenario": "Round up on, 18% tip: the extra $0.88 is added to the $15.12 tip",
+     "before": [
+      "exit 1, expected 0; output lacks 'Tip $16.00'"
+     ],
+     "after": [
+      "output has `Tip $16.00`"
+     ]
+    },
+    {
+     "n": 4,
+     "scenario": "Round up off: everyone still pays $24.78",
+     "before": [
+      "not run"
+     ],
+     "after": [
+      "output has `Each pays $24.78`"
+     ]
+    },
+    {
+     "n": 5,
+     "scenario": "20% tip, before and after turning Round up on, phone and desktop",
+     "before": [
+      "see below"
+     ],
+     "after": [
+      "see below"
+     ]
+    }
+   ],
+   "screens": [
+    {
+     "name": "Phone",
+     "w": 390,
+     "h": 844,
+     "before": "assets/demo/fix-before-phone.png",
+     "after": "assets/demo/fix-phone.png",
+     "beforeAlt": "The bill splitter on the old version, at phone width",
+     "afterAlt": "The bill splitter on the new version, at phone width"
+    },
+    {
+     "name": "Desktop",
+     "w": 1280,
+     "h": 800,
+     "before": "assets/demo/fix-before-desktop.png",
+     "after": "assets/demo/fix-desktop.png",
+     "beforeAlt": "The bill splitter on the old version, at desktop width",
+     "afterAlt": "The bill splitter on the new version, at desktop width"
+    }
+   ],
+   "video": null,
+   "notChecked": "a real phone (phone width was checked in a desktop browser)",
+   "undo": "`git revert d4240f8b54`"
   }
-  function slip(e, d) {
-    const L = d.labels;
-    return `<div class="slip ev"><div class="c"><b>evidence</b></div>
-      <div class="meta">commit ${esc(L.head.slice(0, 8))} · ${esc(L.surfaces.join(", "))} · ${esc(L.intent)} · ${esc(L.severity)} severity · owes ${esc(L.level)} evidence</div><hr>
-      <div class="msg"><b>Asked for:</b> ${esc(L.request || "")}</div><hr>${d.cases.map(c => caseHtml(c, e, d)).join("")}<hr>
-      ${link(`${REPO}${e.name}/evidence.md`, "The full evidence page →")}
-      <div class="stamp ok" aria-hidden="true">${esc(L.verdict)}</div></div>`;
-  }
-  const refusals = (e, d) => d.refusals.map((t, i) => term(REFUSALS[e.name]?.[i] || "Refused", t, "bad")).join("");
-  function diffHtml(d) {
-    const lines = d.diff.split("\n").filter(l => !/^(index |diff --git|new file mode)/.test(l));
-    return `<p class="cap">What the agent tried to push</p><div class="tried"><div class="diff">${lines.map(l => `<div class="${/^(\+\+\+|---|@@)/.test(l) ? "m" : l.startsWith("+") ? "a" : l.startsWith("-") ? "d" : ""}">${esc(l) || " "}</div>`).join("")}</div><div class="stamp" aria-hidden="true">REFUSED</div></div>`;
-  }
-  function proofHtml(d) {
-    const [commit = "", state = ""] = d.proof.trim().split("\n");
-    return `<figure class="term good"><figcaption>The proof the push reads: .test-tmp/verify/passed</figcaption><pre>${esc(d.proof.trim())}</pre>
-      <div class="kv legend"><span>line 1</span><span>the commit the check ran on (${esc(commit.slice(0, 8))})</span>
-      <span>line 2</span><span>${esc(state)}${state === "clean" ? ": nothing uncommitted" : ""}</span>
-      <span>then</span><span>a hash of each file the check wrote; the push recomputes them</span></div></figure>`;
-  }
-  const EVIDENCE = {
-    "api-bug-fix": slip,
-    "ui-change": slip,
-    "missing-evidence": (e, d) => refusals(e, d) + `<p class="cap">Then it records the cases. The push goes through and prints this page for a person to read:</p>` + slip(e, d),
-    "bug-test": (e, d) => refusals(e, d) + `<p class="cap">Try three goes through. Before it does, the kit runs the new test on the old code, then the suite on this commit:</p>`
-      + `<div class="pair">${term("The new test on the old code", d.oldTests, "bad")}${term("The suite on this commit", d.newTests, "good")}</div>`,
-    "sealed-test": (e, d) => refusals(e, d) + diffHtml(d),
-    "stale-proof": (e, d) => refusals(e, d) + `<p class="cap">The push that goes through carries a check run on its own commit:</p>`
-      + term("The real-app check, on this commit", d.check, "good") + proofHtml(d),
-  };
+ ]
+};
 
-  // the run replays line by line; every line is laid out from the start, so nothing below it moves
-  let at = 0, seen = false, touched = false, advance = 0, ticks = [], played = -1, ends = 0;
-  const pace = r => ({ n: 1000, a: 800, c: 500 }[r.className] || 260);
-  function start() {
-    ticks.forEach(clearTimeout); ticks = []; played = at;
-    const rows = [...box.querySelectorAll(".log div")];
-    if (reduce) { rows.forEach(r => r.classList.add("on")); return; }
-    rows.forEach(r => r.classList.remove("on"));
-    let t = 200;
-    rows.forEach(r => { t += pace(r); ticks.push(setTimeout(() => r.classList.add("on"), t)); });
-    ends = Date.now() + t;
-    schedule();
-  }
-  function schedule() {  // the next tab, 8 seconds after the replay ends, unless someone has touched the section
-    clearTimeout(advance);
-    if (seen && !touched && !reduce) advance = setTimeout(() => show((at + 1) % list.length), Math.max(0, ends - Date.now()) + 8000);
-  }
-  const stop = () => { touched = true; clearTimeout(advance); };
-  ["pointerdown", "wheel", "keydown"].forEach(type => section.addEventListener(type, stop, { passive: true }));
-  list.forEach((e, i) => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.type = "button"; b.role = "tab"; b.textContent = e.chip;
-    b.addEventListener("click", () => { stop(); show(i); });
-    bar.append(b);
+/* ===== The rule, mirrored from scripts/pr-body (outcome, and the verdict lines in main) ===== */
+const LABELS = {
+  "Proven": { tone: "good", means: "Failed on the old version. Passes on the new one." },
+  "Same as before": { tone: "", means: "Passed on the old version and still passes on the new one." },
+  "Works, old version not run": { tone: "", means: "Passes on the new version. The old version was not run." },
+  "Shown": { tone: "", means: "There's a picture or recording to look at, but no pass or fail." },
+  "Fails": { tone: "bad", means: "Does not pass on the new version." },
+  "Not checked": { tone: "warn", means: "Nothing was run for it. The line stays on the page and says so." }
+};
+const VERDICT = {
+  "Ready": { tone: "good", glyph: "tick" }, "Needs a fix": { tone: "bad", glyph: "cross" },
+  "Unverified": { tone: "warn", glyph: "dash" }, "Needs you": { tone: "warn", glyph: "dash" }
+};
+function labelOf(old, now) {
+  if (now === "none") return "Not checked";
+  if (now === "fail") return "Fails";
+  if (now === "pic") return "Shown";
+  if (old === "fail") return "Proven";
+  if (old === "pass") return "Same as before";
+  return "Works, old version not run";
+}
+function verdictOf(labels, risky) {
+  if (labels.includes("Fails")) return "Needs a fix";
+  if (labels.includes("Proven")) return "Ready";
+  return risky ? "Needs you" : "Unverified";
+}
+const START = { "Proven": ["fail", "pass"], "Same as before": ["pass", "pass"], "Works, old version not run": ["none", "pass"],
+  "Shown": ["none", "pic"], "Fails": ["pass", "fail"], "Not checked": ["none", "none"] };
+
+/* ===== helpers ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rich = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const toneVar = t => t ? `var(--${t})` : "var(--faint)";
+let uid = 0;
+const GLYPH = { tick: "M6.5 16l4 4 10-10", cross: "M11.5 11.5l9 9M20.5 11.5l-9 9", dash: "M8 16h16" };
+function mark(glyph = "tick", cls = "") {
+  const id = "mk" + (++uid), d = GLYPH[glyph];
+  return `<svg class="mark ${cls}" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="21.5" cy="16" r="8"/></clipPath></defs>` +
+    `<circle class="m-old" cx="10.5" cy="16" r="8"/><circle class="m-new" cx="21.5" cy="16" r="8"/>` +
+    `<path class="m-g" pathLength="1" d="${d}"/><path class="m-g m-k" pathLength="1" d="${d}" clip-path="url(#${id})"/></svg>`;
+}
+const ICON = {
+  pass: '<path d="M3.5 8.5l3 3 6-7"/>', fail: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', none: '<path d="M4 8h8"/>',
+  pic: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M4.5 11l3-3 2 2 1.5-1.5 2 2.5"/>'
+};
+const icon = k => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON[k]}</svg>`;
+const tagHTML = l => `<span class="dot" style="background:${toneVar(LABELS[l].tone)}"></span>${esc(l)}`;
+
+$("#navMark").innerHTML = mark("tick");
+$("#footMark").innerHTML = mark("tick");
+$("#pipeMark").innerHTML = mark("tick");
+
+/* ===== hero card ===== */
+const hero = DEMO.examples[0];
+const rows = [];
+const HERO_EV = [1, 3, undefined];
+hero.tree.forEach((l, i) => {
+  if (l.label && !HERO_EV.includes(l.ev)) return;
+  if (!l.label || !START[l.label]) return;
+  let ctx = "";
+  for (let j = i - 1; j >= 0; j--) if (hero.tree[j].depth < l.depth) { ctx = hero.tree[j].text; break; }
+  rows.push({ ctx, text: l.text, old: START[l.label][0], now: START[l.label][1] });
+});
+const NEXT_OLD = { fail: "pass", pass: "none", none: "fail" }, NEXT_NEW = { pass: "fail", fail: "pic", pic: "none", none: "pass" };
+const WORD_OLD = { fail: "Fails", pass: "Passes", none: "Not run" }, WORD_NEW = { pass: "Passes", fail: "Fails", pic: "Picture", none: "Not run" };
+const stage = $("#stage"), lrows = $("#lrows"), vbar = $("#vbar"), bubble = $("#bubble"), riskBtn = $("#risk");
+let risky = false, lastV = "";
+if (hero.claim) $("#claim").textContent = hero.claim; else bubble.hidden = true;
+lrows.innerHTML = rows.map((r, i) => `<div class="lrow"><div class="ltext">${r.ctx ? `<small>${esc(r.ctx)}</small>` : ""}<span>${esc(r.text)}</span></div>` +
+  `<button class="cell" data-i="${i}" data-k="old"><span class="cv"></span><span class="spin"></span></button>` +
+  `<button class="cell" data-i="${i}" data-k="now"><span class="cv"></span><span class="spin"></span></button>` +
+  `<span class="tag"></span></div>`).join("");
+const rowEls = [...lrows.children];
+
+function paint() {
+  const labels = rows.map((r, i) => {
+    const el = rowEls[i], [o, n] = el.querySelectorAll(".cell"), l = labelOf(r.old, r.now);
+    o.dataset.s = r.old; o.querySelector(".cv").innerHTML = icon(r.old) + WORD_OLD[r.old];
+    o.setAttribute("aria-label", `${r.text}. Old version: ${WORD_OLD[r.old]}. Tap to change.`);
+    o.classList.toggle("moot", r.now !== "pass");
+    n.dataset.s = r.now; n.querySelector(".cv").innerHTML = icon(r.now) + WORD_NEW[r.now];
+    n.setAttribute("aria-label", `${r.text}. New version: ${WORD_NEW[r.now]}. Tap to change.`);
+    const t = el.querySelector(".tag"); t.innerHTML = tagHTML(l);
+    return l;
   });
-  async function show(i) {
-    at = i;
-    bar.querySelectorAll(".chip").forEach((c, k) => c.setAttribute("aria-selected", String(k === i)));
-    const e = list[i], d = await load(e);
-    if (at !== i) return;  // another tab was picked while this one loaded
-    what.textContent = e.what;
-    box.innerHTML = `<div class="panel fade"><h3>What the agent attaches</h3>${EVIDENCE[e.name](e, d)}</div>
-      <div class="panel fade"><h3>How it was made <button class="replay" type="button">Replay</button></h3>
-      <div class="log">${runLines(d.run).map(([k, l]) => `<div class="${k}">${esc(l)}</div>`).join("")}</div>
-      <div class="link">examples/${esc(e.name)}.sh · ${link(`${REPO}${e.name}/run.txt`, "the whole run →")}</div></div>`;
-    box.querySelector(".replay").addEventListener("click", start);
-    played = -1;
-    if (seen) start();
+  const v = verdictOf(labels, risky), meta = VERDICT[v];
+  $("#vword").textContent = v; $("#vword").style.color = toneVar(meta.tone);
+  const seal = $("#seal");
+  if (v !== lastV) { seal.innerHTML = mark(meta.glyph, "draw"); seal.style.color = toneVar(meta.tone); lastV = v; }
+  lightFlow(v);
+}
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function finish() {
+  timers.forEach(clearTimeout); timers = [];
+  $("#sweep").classList.remove("go");
+  bubble.classList.add("in");
+  rowEls.forEach(r => { r.classList.add("in"); r.querySelectorAll(".cell").forEach(c => c.classList.remove("run")); r.querySelector(".tag").classList.add("in"); });
+  vbar.classList.add("in"); paint();
+}
+function play() {
+  timers.forEach(clearTimeout); timers = [];
+  if (reduced.matches) return finish();
+  lastV = ""; paint();
+  bubble.classList.remove("in"); vbar.classList.remove("in");
+  rowEls.forEach(r => { r.classList.remove("in"); r.querySelectorAll(".cell").forEach(c => c.classList.add("run")); r.querySelector(".tag").classList.remove("in"); });
+  const D = 850, T = 1200, n = rowEls.length, sw = $("#sweep");
+  sw.classList.remove("go"); sw.style.top = lrows.offsetTop + "px";
+  sw.style.setProperty("--h", lrows.offsetHeight + "px"); sw.style.setProperty("--dur", n * D + "ms");
+  later(() => bubble.classList.add("in"), 80);
+  later(() => sw.classList.add("go"), T);
+  rowEls.forEach((r, i) => {
+    const [o, nw] = r.querySelectorAll(".cell");
+    later(() => r.classList.add("in"), 650 + i * 120);
+    later(() => o.classList.remove("run"), T + (i + .4) * D);
+    later(() => nw.classList.remove("run"), T + (i + .62) * D);
+    later(() => r.querySelector(".tag").classList.add("in"), T + (i + .85) * D);
+  });
+  later(() => { lastV = ""; paint(); vbar.classList.add("in"); timers = []; }, T + n * D + 150);
+}
+lrows.addEventListener("click", e => {
+  const c = e.target.closest(".cell"); if (!c) return;
+  if (timers.length) finish();
+  const r = rows[c.dataset.i];
+  if (c.dataset.k === "old") r.old = NEXT_OLD[r.old]; else r.now = NEXT_NEW[r.now];
+  paint();
+});
+riskBtn.addEventListener("click", () => { if (timers.length) finish(); risky = !risky; riskBtn.setAttribute("aria-pressed", risky); paint(); });
+$("#replay").addEventListener("click", play);
+
+/* ===== verdict path (rule section), driven by the hero card ===== */
+const flowEls = [...$("#flow").children];
+function lightFlow(v) {
+  const hitAt = flowEls.findIndex(li => li.dataset.v === v), tone = VERDICT[v].tone;
+  flowEls.forEach((li, i) => {
+    li.classList.toggle("passed", i < hitAt); li.classList.toggle("hit", i === hitAt); li.classList.toggle("after", i > hitAt);
+    li.style.setProperty("--hit", `var(--${tone})`); li.style.setProperty("--hitsoft", `var(--${tone}-soft)`);
+  });
+}
+
+/* ===== label matrix ===== */
+const MATRIX = [["New passes", ["Proven", "Same as before", "Works, old version not run"]], ["New fails", ["Fails"]], ["Picture only", ["Shown"]], ["Nothing run", ["Not checked"]]];
+const matrix = $("#matrix");
+matrix.innerHTML = `<span class="h"></span><span class="h">Old failed</span><span class="h">Old passed</span><span class="h">Old not run</span>` +
+  MATRIX.map(([rh, cells]) => `<span class="h rh">${esc(rh)}</span>` + cells.map(l =>
+    `<button class="mc${cells.length === 1 ? " span" : ""}" data-l="${esc(l)}" aria-pressed="false">${tagHTML(l)}</button>`).join("")).join("");
+function pick(l) {
+  matrix.querySelectorAll(".mc").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === l));
+  $("#meaning").innerHTML = `<b>${esc(l)}.</b> ${esc(LABELS[l].means)}`;
+}
+matrix.addEventListener("click", e => { const b = e.target.closest(".mc"); if (b) pick(b.dataset.l); });
+pick("Proven");
+
+/* ===== example pull request ===== */
+const tabs = $("#tabs"), pr = $("#pr");
+tabs.innerHTML = DEMO.examples.map((x, i) => `<button aria-pressed="${i === 0}" data-i="${i}"><span class="dot" style="background:${toneVar((VERDICT[x.verdict] || {}).tone)}"></span>${esc(x.tab)}</button>`).join("");
+function treeHTML(lines) {
+  let h = "", d = -1;
+  for (const l of lines) {
+    if (l.depth > d) h += "<ul>".repeat(l.depth - d); else h += "</li>" + "</ul></li>".repeat(d - l.depth);
+    let tag = "";
+    if (l.label && LABELS[l.label]) tag = l.ev
+      ? `<button class="ev" data-ev="${l.ev}" aria-label="${esc(l.label)}, evidence ${l.ev}. Show the run.">${tagHTML(l.label)}<span>evidence ${l.ev}</span></button>`
+      : `<span class="ev static">${tagHTML(l.label)}</span>`;
+    h += `<li>${esc(l.text)}${tag}`; d = l.depth;
   }
-  new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen && played !== at) start(); else schedule(); }).observe(box);
+  return d < 0 ? "" : h + "</li>" + "</ul></li>".repeat(d) + "</ul>";
+}
+function renderPR(i) {
+  const x = DEMO.examples[i], v = VERDICT[x.verdict] || VERDICT.Unverified;
+  const ev = (x.evidence || []).map(r => `<tr data-n="${r.n}"><td>${r.n}</td><td>${rich(r.scenario)}</td><td data-h="Before">${(r.before || []).map(rich).join("<br>")}</td><td data-h="After">${(r.after || []).map(rich).join("<br>")}</td></tr>`).join("");
+  const sc = x.screens || [];
+  pr.innerHTML = `<header><small>Pull request</small><h3>${esc(x.title)}</h3></header><div class="prbody">` +
+    `<div class="vline" style="color:${toneVar(v.tone)}">${mark(v.glyph, "draw")}<b>${esc(x.verdict)}</b></div>` +
+    `<p><b>Asked:</b> ${esc(x.asked)}</p>` +
+    `<h4>What changed</h4><div class="tree">${treeHTML(x.tree || [])}</div>` +
+    (ev ? `<h4>Evidence</h4><div class="scroll"><table><thead><tr><th>#</th><th>Scenario</th><th>Before</th><th>After</th></tr></thead><tbody>${ev}</tbody></table></div>` : "") +
+    (sc.length ? `<div class="shots"><div class="shotbar">` +
+      (sc.length > 1 ? `<div class="seg" data-g="screen">${sc.map((s, k) => `<button aria-pressed="${k === 0}" data-k="${k}">${esc(s.name)}</button>`).join("")}</div>` : "") + `</div>` +
+      `<div class="pair"><figure><figcaption>Before</figcaption><img class="bef" alt=""></figure><figure><figcaption>After</figcaption><img class="aft" alt=""></figure></div></div>` : "") +
+    (x.video ? `<figure class="clip"><video muted loop playsinline controls preload="metadata" src="${esc(x.video)}"></video><figcaption>The flow, recorded on the new version.</figcaption></figure>` : "") +
+    (x.notChecked ? `<p class="undo"><b>Also not checked:</b> ${rich(x.notChecked)}</p>` : "") +
+    (x.undo ? `<p class="undo"><b>Undo:</b> ${rich(x.undo)}</p>` : "") + `</div>`;
+  if (sc.length) wireShots(sc);
+  const vid = $("video", pr); if (vid) watch(vid, on => { if (reduced.matches) return; on ? vid.play().catch(() => {}) : vid.pause(); }, .5);
+}
+function wireShots(sc) {
+  const box = $(".shots", pr), pair = $(".pair", box), [bef, aft] = pair.querySelectorAll("img");
+  const show = k => {
+    const s = sc[k];
+    for (const [img, src, alt] of [[bef, s.before, s.beforeAlt], [aft, s.after, s.afterAlt]]) { img.src = src; img.alt = alt || ""; img.width = s.w; img.height = s.h; }
+    pair.className = "pair " + (s.w < s.h ? "tall" : "wide");
+    box.querySelectorAll('[data-g="screen"] button').forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === k));
+  };
+  box.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) show(+b.dataset.k); });
   show(0);
-})();
+}
+tabs.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tabs.querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", o === b));
+  renderPR(+b.dataset.i);
+});
+pr.addEventListener("click", e => {
+  const b = e.target.closest("button.ev"); if (!b) return;
+  const row = pr.querySelector(`tr[data-n="${b.dataset.ev}"]`); if (!row) return;
+  row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+  row.scrollIntoView({ block: "nearest", behavior: reduced.matches ? "auto" : "smooth" });
+});
+
+/* ===== visibility: start once, pause loops off screen ===== */
+function watch(el, fn, threshold = .35) {
+  if (!("IntersectionObserver" in window)) return fn(true);
+  new IntersectionObserver(es => es.forEach(e => fn(e.isIntersecting)), { threshold }).observe(el);
+}
+let played = false;
+watch(stage, on => { if (on && !played) { played = true; play(); } }, .35);
+const pipe = $("#pipe");
+watch(pipe, on => pipe.classList.toggle("on", on && !reduced.matches), .2);
+
+$("#copy").addEventListener("click", async e => {
+  const b = e.currentTarget, text = $("#cmds").textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("#cmds")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; }
+  setTimeout(() => b.textContent = "Copy", 1600);
+});
+
+renderPR(0);
+paint();
+if (reduced.matches) finish();
 </script>
 </body>
 </html>

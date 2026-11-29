@@ -1,6 +1,6 @@
 # Guard: spec
 
-Status: approved by the owner 2026-11-22 (laws L1 and L2, narrow v1, Foreman's cases as a replay set);
+Status: approved by the owner 2026-11-22 (the two rules below, narrow v1, Foreman's cases as a replay set);
 being built. Source: Foreman (github.com/PedValme/foreman, MIT) at
 `23353319063619f47e7b1c477220d24f20d496dd`. Line numbers are its `plugin/foreman/detector.py`.
 Reviewed twice by a fresh Fable agent; its findings are folded in below.
@@ -12,14 +12,14 @@ reach, unless the owner allowed that exact finding. A push is always refused whe
 adds a credential in a known format. It answers "did the agent rig the check?". Proof and evidence still
 answer "does the change work?".
 
-## Laws
+## Rules
 
-- `L1: With the guard gate on enforce, a push that adds a skip marker to a test, deletes a test file, or moves a test file where the runner won't collect it is refused, unless .guard-allow names that exact finding.`
-- `L2: A push is refused when any of its commits adds a credential in a known format, even if a later commit removes it.`
+- `With the guard gate on enforce, a push that adds a skip marker to a test, deletes a test file, or moves a test file where the runner won't collect it is refused, unless .guard-allow names that exact finding.`
+- `A push is refused when any of its commits adds a credential in a known format, even if a later commit removes it.`
 
-Each law is held by blind-written, sealed tests in `tests/test_guard_laws.py`, tagged `[L1]` / `[L2]`.
+Both are held by the tests in `tests/test_guard_laws.py`.
 
-## Interface (what the law tests see)
+## Interface (what the tests see)
 
 - **Run:** `python3 scripts/agent-check push --base <sha> --no-suite`, from inside the repo. It checks
   `<sha>..HEAD`. `scripts/agent-check` calls `scripts/guard`, its sibling file.
@@ -93,13 +93,13 @@ in the file and dies with any change to what it covers.
 
 Foreman's detector cases go in `evals/guard/cases.json` (input diff or file operations, expected rule
 or pass), rewritten to our semantics: a mark alone never passes, so his allowance cases flip.
-`scripts/guard replay evals/guard` runs them and prints misses. They are data, not sealed tests, so fixing
-a false positive edits the case or the rule, never a seal.
+`scripts/guard replay evals/guard` runs them and prints misses. They are data, not tests, so fixing
+a false positive edits the case or the rule.
 
 ## Trust, stated plainly
 
-- `.guard-allow` is read from the pushed commit, so the agent can write it. It is held the way
-  `LAWS.md` is: CODEOWNERS plus branch protection, with no direct pushes to main. On a repo without
+- `.guard-allow` is read from the pushed commit, so the agent can write it. It is held by
+  CODEOWNERS plus branch protection, with no direct pushes to main. On a repo without
   branch protection, it is advice.
 - Local config comes from the working tree, so `guard = "off"` in the same push switches the local check
   off. CI reads the base's config.

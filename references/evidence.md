@@ -86,8 +86,9 @@ writes a line to `evidence/OVERRIDES.log`.
 ## Before and after
 
 `--before` replays the same command on the commit the change started from, in a throwaway worktree.
-The old code must not meet the expectation. If it does, the case is flagged: it does not show what
-the change fixed. If the command cannot run there (not found, timed out), the case is inconclusive.
+Failing there shows what the change fixed or added. Passing there is recorded as "same as before": a
+fact, not a failure, though a bug fix still needs one case that fails on the old code. Test files the
+change added or edited are copied onto the old code first. If the command cannot run there (not found, timed out), the case is inconclusive.
 With `[evidence] serve` set, `$EVIDENCE_URL` points at the app started from the same checkout as the
 case, on a free port, so the response comes from that code and not from a server already running.
 

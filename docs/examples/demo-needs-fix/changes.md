@@ -1,0 +1,6 @@
+- If you turn on Round up
+  - At an 18% tip, everyone pays $25.00 instead of $24.78 [1]
+  - The extra $0.88 is added to the tip [2]
+  - At a 20% tip, everyone pays $26.00, so the bill is covered [3]
+- If you leave Round up off
+  - Everyone still pays $24.78 [4]

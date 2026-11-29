@@ -27,7 +27,7 @@ document.getElementById("coupon-form").addEventListener("submit", (e) => { e.pre
 show(0);''')
 open(p, "w").write(t)
 PY
-quiet git add -A; quiet git commit -m "feat: coupon box on the cart page" --trailer "Verified: evidence, see evidence/"
+quiet git add -A; quiet git commit -m "feat: coupon box on the cart page"
 
 say "Proving it on the real page, not with a green suite."
 show "scripts/evidence start"
@@ -39,10 +39,10 @@ python3 "$kit/scripts/evidence" run --case 'the cart page has a coupon box' --be
 # The app from this commit, on a free port, and the kit's browser steps against it.
 port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 PORT="$port" ./run-dev.sh >/dev/null 2>&1 & server=$!
-trap 'code=$?; kill $server 2>/dev/null || true; wait $server 2>/dev/null || true; agent-browser --session receipts-example close >/dev/null 2>&1; rm -rf "$work"; exit $code' EXIT
+trap 'code=$?; kill $server 2>/dev/null || true; wait $server 2>/dev/null || true; agent-browser --session avk-example close >/dev/null 2>&1; rm -rf "$work"; exit $code' EXIT
 for _ in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.25; done
 out="$work/ui"; mkdir -p "$out"
-ab() { agent-browser --session receipts-example "$@" >/dev/null; }
+ab() { agent-browser --session avk-example "$@" >/dev/null; }
 show "browser: open the cart, type 10 in the coupon box, press Apply"
 ab open "http://127.0.0.1:$port/" 2>/dev/null
 ab set viewport 960 600
@@ -59,10 +59,10 @@ ab record stop
 ab set viewport 390 844 2
 ab wait 400
 ab screenshot "$out/phone.png"
-agent-browser --session receipts-example errors > "$out/page-errors.txt" 2>&1 || true
-agent-browser --session receipts-example network requests > "$out/requests.txt" 2>&1 || true   # every request, so "none failed" reads as checked
-agent-browser --session receipts-example network requests --status 400-599 > "$out/failed-requests.txt" 2>&1 || true
-grep -q '\$36' <(agent-browser --session receipts-example get text "#total") || expect 'the total did not show $36'
+agent-browser --session avk-example errors > "$out/page-errors.txt" 2>&1 || true
+agent-browser --session avk-example network requests > "$out/requests.txt" 2>&1 || true   # every request, so "none failed" reads as checked
+agent-browser --session avk-example network requests --status 400-599 > "$out/failed-requests.txt" 2>&1 || true
+grep -q '\$36' <(agent-browser --session avk-example get text "#total") || expect 'the total did not show $36'
 printf '  requests: %s   failed: %s   page errors: %s\n' "$(grep -c -E ' [0-9]{3}$' "$out/requests.txt" || true)" "$(grep -c -E ' [45][0-9]{2}$' "$out/failed-requests.txt" || true)" "$(grep -c . "$out/page-errors.txt" || true)"
 
 show 'scripts/evidence attach --case "..." flow.webm desktop.png phone.png'

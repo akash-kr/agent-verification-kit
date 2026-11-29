@@ -96,10 +96,10 @@ class Evidence(unittest.TestCase):
         self.assertIn("| Before (old code) | does not: output differs", text)
         self.assertIn("On the old code it gave:\n\n```\n-20", text)
         run = self.ev("run", "--case", "three items", "--before", "--expect-output", "30", "--", "python3", "-c", TOTAL, "3")
-        self.assertEqual(run.returncode, 1)
+        self.assertEqual(run.returncode, 0)
         self.assertIn("passes on the old code", run.stdout)
-        self.assertEqual(self.ev("finish").returncode, 1)
-        self.assertIn("# Evidence: INCOMPLETE", self.page().read_text())
+        self.assertEqual(self.ev("finish").returncode, 0)
+        self.assertIn("# Evidence: PASS", self.page().read_text())
 
     def test_a_bug_fix_with_no_before_run_and_a_command_the_old_code_cannot_run_are_incomplete(self):
         self.fix()

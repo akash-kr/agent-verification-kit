@@ -11,7 +11,7 @@ def total(prices, coupon=0):
     """The cart total after a percentage coupon."""
     return round(sum(prices) * (100 - coupon) / 100, 2)
 PY
-quiet git add -A; quiet git commit -m "fix: coupon is a percentage" --trailer "Verified: evidence, see evidence/"
+quiet git add -A; quiet git commit -m "fix: coupon is a percentage"
 
 say "Proving it: the same request on the old code and the new code."
 show 'scripts/evidence start'

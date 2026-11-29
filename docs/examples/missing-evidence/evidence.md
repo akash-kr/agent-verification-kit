@@ -1,6 +1,6 @@
 # Evidence: PASS
 
-- Commit: `86ff56d2ef` (change starts at `41df65f77e`, 2 files)
+- Commit: `a364bcc262` (change starts at `8e503ed552`, 2 files)
 - Surfaces: logic. Intent: feature. Severity: high (labelled by rules).
 - Recorded by: the author. Every result below was captured from a real run, not typed.
 
@@ -26,7 +26,7 @@ Got:
 ```
 HTTP/1.0 200 OK
 Server: BaseHTTP/0.6 Python/3.14.5
-Date: Sun, 22 Nov 2026 10:24:01 GMT
+Date: Sun, 29 Nov 2026 18:29:32 GMT
 Content-Type: application/json
 
 {"to_pay": 48.0}
@@ -39,7 +39,7 @@ Surface: logic · environment: local
 | | |
 |---|---|
 | Expected | status 400; output has `must be numbers` |
-| After (this commit) | meets it (exit 0, status 400, 0.03s) |
+| After (this commit) | meets it (exit 0, status 400, 0.04s) |
 
 Ran:
 
@@ -52,7 +52,7 @@ Got:
 ```
 HTTP/1.0 400 Bad Request
 Server: BaseHTTP/0.6 Python/3.14.5
-Date: Sun, 22 Nov 2026 10:24:01 GMT
+Date: Sun, 29 Nov 2026 18:29:32 GMT
 Content-Type: application/json
 
 {"error": "prices must be numbers"}

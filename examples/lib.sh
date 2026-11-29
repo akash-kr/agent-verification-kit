@@ -15,7 +15,7 @@ indent() { sed 's/^/  /'; }
 expect() { printf '\n\033[1;31mexample failed: %s\033[0m\n' "$*" >&2; exit 1; }  # the run did not go the way the example says
 
 # shop <gates...>: the shop in $work/shop, pushed to $work/origin.git, with each named gate on "enforce"
-# (the rest off). Gates: fresh laws red_first seals verified evidence guard.
+# (the rest off). Gates: fresh evidence guard.
 shop() {
   git init -q --bare "$work/origin.git"
   cp -R "$here/shop" "$work/shop"
@@ -26,10 +26,9 @@ shop() {
   quiet bash "$kit/scripts/install.sh" .
   {
     echo 'test = "python3 run_tests.py"'
-    echo 'one_test = "python3 run_tests.py {file} {name}"'
     echo 'tests = "tests/"'
     echo '[gates]'
-    for g in fresh laws red_first seals verified evidence guard; do
+    for g in fresh evidence guard; do
       if [[ " $* " == *" $g "* ]]; then echo "$g = \"enforce\""; else echo "$g = \"off\""; fi
     done
     echo '[evidence]'
@@ -40,7 +39,7 @@ shop() {
     echo 'low = "agent"'
   } > agent-check.toml
   printf '__pycache__/\nevidence/\n.test-tmp/\n' >> .gitignore
-  quiet git add -A; quiet git commit -m "shop: cart total" --trailer "Verified: none, first commit"; quiet git push -u origin main
+  quiet git add -A; quiet git commit -m "shop: cart total"; quiet git push -u origin main
 }
 
 # keep <name> <dir>: copy what this example produced into docs/examples/<name>/ for the page and the README.

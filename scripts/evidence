@@ -10,8 +10,10 @@
                [--before] [--env NAME] [--read-only] [--timeout SECONDS] -- COMMAND...
                                       run COMMAND for real and record what came back. One argument
                                       after -- is a shell line; several are run as given.
-                                      --before also runs it on the old code, where it must NOT meet
-                                      the expectation (that is the bug, shown).
+                                      --before also runs it on the old code. Failing there shows what
+                                      the change fixed or added; passing there shows it stayed the same.
+                                      Test files the change added or edited are copied onto the old
+                                      code first, so a new test can fail there.
                                       $EVIDENCE_URL in a shell line is the app, started from
                                       [evidence] serve (old code for the before run).
   evidence attach --case "what this shows" [--surface S] FILE...
@@ -76,6 +78,10 @@ SURFACES: dict[str, tuple[str, str]] = {
             r"(^|/|_)(jobs?|workers?|queues?|cron|scheduler|tasks)([/_.]|$)"),
     "tests": ("per test: input, expected, actual, and that it fails on the old code",
               r"(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]*$|\.(test|spec)\.[a-z]+$|_test\.[a-z]+$"),
+    "seo": ("the page fetched as a crawler on the old code and the new: title, description, canonical, preview-card and structured-data "
+            "tags, the status code and that it is not blocked from search; pages meant to stay the same shown unchanged; "
+            "what only the live site can show (rankings, clicks, how apps draw the card) listed as not checked",
+            r"(^|/)(robots\.txt|sitemap[^/]*\.xml|llms\.txt)$"),
     "docs": ("the rendered page or text, before and after", r"\.(md|mdx|rst|txt)$|(^|/)docs?/"),
     "dependency": ("old and new version, what the changelog says breaks, the flows that use it re-run",
                    r"(^|/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|uv\.lock|poetry\.lock|Pipfile(\.lock)?|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile(\.lock)?|pom\.xml|build\.gradle(\.kts)?)$"),
@@ -93,7 +99,9 @@ SURFACES: dict[str, tuple[str, str]] = {
 }
 RISKY = ("migration", "security", "job")           # always owe their own evidence, and are at least medium
 OUTER = ("ui", "api", "cli", "logic")              # the outermost one a person uses covers the ones behind it
-OWN = ("config", "dependency", "prompt", "performance")
+OWN = ("config", "dependency", "prompt", "performance", "seo")
+# a page file whose every changed line is one of these changed what a crawler reads, not what a person sees
+SEO_TAG = re.compile(r"""<title\b[^>]*>[^<]*</title>|</?head\b[^>]*>|<meta\b[^>]*\b(?:name|property)=["'](?:description|robots|og:|twitter:|article:)[^>]*>|<link\b[^>]*\brel=["'](?:canonical|alternate)["'][^>]*>""", re.I)
 INTENTS = ("bug", "feature", "refactor", "exploration")
 LEVELS = ("low", "medium", "high")
 OWES = ("none", "agent", "human")
@@ -155,6 +163,10 @@ def classify(base: str, cfg: dict, model: bool = True) -> dict:
     touched: dict[str, list[str]] = {}
     for f in files:
         surface = next(s for s, (_, pattern) in SURFACES.items() if re.search(pattern, f))
+        if surface in ("ui", "docs") and re.search(r"\.(html?|jinja2?|j2|njk|liquid|erb|astro)$", f):
+            lines = [l[1:] for l in git("diff", "-U0", f"{base}..HEAD", "--", f).splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---") and l[1:].strip()]
+            if lines and all(SEO_TAG.search(l) and not SEO_TAG.sub("", l).strip() for l in lines):
+                surface = "seo"
         touched.setdefault(surface, []).append(f)
     subjects = git("log", "--format=%s", f"{base}..HEAD").lower()
     intent = ("exploration" if not files else "bug" if re.search(r"^(fix|bug|hotfix)\b|^revert ", subjects, re.M)
@@ -255,8 +267,15 @@ def execute(command: list[str], cwd: Path, cfg: dict, timeout: int) -> dict:
     app = App(cfg, cwd) if "EVIDENCE_URL" in line else None
     env = {**os.environ, **({"EVIDENCE_URL": app.url} if app else {})}
     started = time.time()
-    proc = subprocess.Popen(line if shell else command, shell=shell, cwd=cwd, env=env, text=True, errors="replace",
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    try:
+        proc = subprocess.Popen(line if shell else command, shell=shell, cwd=cwd, env=env, text=True, errors="replace",
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    except OSError as e:  # the command is not there (a script this change adds, on the old code): what a shell calls 127
+        if app:
+            app.stop()
+        proc = subprocess.Popen(["sh", "-c", 'echo "$0" >&2; exit 127', f"{command[0]}: {e.strerror}"], cwd=cwd, text=True,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        app = None
     try:
         out, err = proc.communicate(timeout=timeout)
         code: int | str = proc.returncode
@@ -323,13 +342,18 @@ def record(a: argparse.Namespace) -> int:
     guard_production(line, a, cfg)
     after = execute(a.command, Path.cwd(), cfg, a.timeout)
     after["unmet"] = unmet(after, a)
-    case = {"case": a.case, "surface": a.surface or (labels["owed"] or ["logic"])[0], "input": a.input, "env": a.env,
-            "command": redact(line, cfg), "expect": expectation(a), "after": after, "head": labels["head"],
+    case = {"case": redact(a.case, cfg), "surface": a.surface or (labels["owed"] or ["logic"])[0], "input": a.input, "env": a.env,
+            "command": redact(line, cfg), "expect": redact(expectation(a), cfg), "after": after, "head": labels["head"],
             "state": tree_state(cfg), "ok": not after["unmet"]}
     if a.before:
         old = Path(tempfile.mkdtemp(prefix="evidence-before-"))
         try:
             git("worktree", "add", "--detach", "--quiet", str(old), labels["base"])
+            carried = [f for f in changed(labels["base"]) if re.search(SURFACES["tests"][1], f)
+                       and subprocess.run(["git", "cat-file", "-e", f"{labels['head']}:{f}"], capture_output=True).returncode == 0]
+            if carried:  # the old code has no copy of a new test, so it gets this commit's
+                git("checkout", labels["head"], "--", *(f":(literal){f}" for f in carried), cwd=old)
+                case["tests_carried"] = carried
             before = execute(a.command, old, cfg, a.timeout)
         finally:
             git("worktree", "remove", "--force", str(old), check=False)
@@ -338,12 +362,12 @@ def record(a: argparse.Namespace) -> int:
         case["before"] = before
         if before["exit"] in (126, 127) or isinstance(before["exit"], str):  # it never ran there: that shows nothing
             case["ok"], case["flag"] = False, f"could not run on the old code ({labels['base'][:8]}: exit {before['exit']}), so the before run is inconclusive"
-        elif not before["unmet"]:  # it already passed there, so this case does not show the change
-            case["ok"], case["flag"] = False, f"passes on the old code ({labels['base'][:8]}) too, so it does not show what this change fixed or added"
+        elif not before["unmet"]:  # it already passed there: a fact about what stayed the same, not a failure
+            case["note"] = f"passes on the old code ({labels['base'][:8]}) too: same as before"
     with (dest / "cases.jsonl").open("a") as f:
         f.write(json.dumps(case) + "\n")
-    word = "PASS" if case["ok"] else "FAIL"
-    print(f"{word}  {a.case}" + ("" if case["ok"] else f"  ({case.get('flag') or '; '.join(after['unmet'])})"))
+    word = "FAIL" if not case["ok"] else "SAME" if case.get("note") else "PASS"
+    print(f"{word}  {a.case}" + (f"  ({case['note']})" if word == "SAME" else "" if case["ok"] else f"  ({case.get('flag') or '; '.join(after['unmet'])})"))
     return 0 if case["ok"] else 1
 
 
@@ -412,11 +436,15 @@ def gaps(labels: dict, cases: list[dict]) -> list[str]:
     """What the page still lacks for the labels it carries."""
     missing = [f"{c['case']}: {c.get('flag') or '; '.join(c['after']['unmet'])}" for c in cases if not c["ok"]]
     missing += [f"no case for the {s} surface ({SURFACES[s][0]})" for s in labels["owed"] if not any(c["surface"] == s for c in cases)]
+    if "seo" in labels["owed"] and not any(c["surface"] == "seo" and "after" in c for c in cases):
+        missing.append("the seo surface has no recorded fetch of the page: a picture alone does not show what a crawler reads")
     if "ui" in labels["owed"] and not any(c.get("media") for c in cases):
         missing.append("the ui surface has no screenshot or recording attached")
     ran = [c for c in cases if "after" in c]
     if labels["intent"] == "bug" and ran and not any("before" in c for c in ran):
         missing.append("a bug fix with no case replayed on the old code (--before)")
+    elif labels["intent"] == "bug" and ran and not any(c["before"]["unmet"] for c in ran if "before" in c and c["ok"]):
+        missing.append("a bug fix where no case fails on the old code: nothing here shows the bug")
     missing += [f"{c['case']}: recorded on commit {c['head'][:8]}, not this one" for c in cases if c["head"] != labels["head"]]
     missing += [f"{c['case']}: recorded with files that are not in the commit ({c['state'][13:]}): commit or ignore them, then record again"
                 for c in cases if c["state"] != "clean"]
@@ -445,8 +473,10 @@ def page(labels: dict, cases: list[dict], missing: list[str]) -> str:
         if c.get("media"):
             md += [""] + [f"![{m}](media/{m})" if not m.lower().endswith((".mp4", ".webm", ".mov")) else f"[Recording: {m}](media/{m})" for m in c["media"]]
             continue
-        if c.get("flag"):
-            md += ["", f"**Flag:** {c['flag']}."]
+        if c.get("flag") or c.get("note"):
+            md += ["", f"**{'Flag' if c.get('flag') else 'Note'}:** {c.get('flag') or c['note']}."]
+        if c.get("tests_carried"):
+            md += ["", f"The old code ran this commit's copy of: {', '.join(c['tests_carried'])}."]
         md += ["", "| | |", "|---|---|"]
         md += [f"| Input | {c['input']} |"] if c.get("input") else []
         md += [f"| Expected | {c['expect']} |"]

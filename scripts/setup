@@ -28,20 +28,18 @@ def tracked(repo: Path) -> list[str]:
 
 def detect(repo: Path, files: list[str]) -> dict:
     """What the repo is, from its files only. Anything it cannot tell is left for the owner."""
-    found: dict = {"suite": None, "one_test": None, "serve": None, "tests": None, "notes": []}
+    found: dict = {"suite": None, "serve": None, "tests": None, "notes": []}
     has = lambda name: (repo / name).is_file()
     package = json.loads((repo / "package.json").read_text()) if has("package.json") else {}
     scripts = package.get("scripts", {})
     if has("pyproject.toml") or has("pytest.ini") or has("setup.py") or any(f.endswith(".py") for f in files):
-        found["suite"], found["one_test"] = "python -m pytest -q", "python -m pytest -q -p no:cacheprovider {file}::{name}"
+        found["suite"] = "python -m pytest -q"
     elif "test" in scripts:
         found["suite"] = "npm test"
     elif has("go.mod"):
         found["suite"] = "go test ./..."
     elif has("Cargo.toml"):
         found["suite"] = "cargo test"
-    if found["suite"] and not found["one_test"]:
-        found["notes"].append("finding new tests, sealing them and the red-first check read Python test files only; every other check works here.")
     found["tests"] = next((d + "/" for d in ("tests", "test", "spec", "__tests__") if any(f.startswith(d + "/") for f in files)), None)
     found["serve"] = next((f"npm run {s}" for s in ("dev", "start") if s in scripts), None)
     roots = {f.split("/")[0] for f in files if f.endswith(("package.json", "pyproject.toml", "go.mod", "Cargo.toml")) and "/" in f}
@@ -78,8 +76,6 @@ def fill_config(repo: Path, found: dict, commit_evidence: bool):
     if text == template:  # still the template: fill in what the repo shows; an edited file is the owner's
         if found["suite"]:
             text = text.replace('test = "python -m pytest -q"', f'test = "{found["suite"]}"')
-        if found["suite"] and not found["one_test"]:
-            text = text.replace('one_test = "python -m pytest', '# one_test = "python -m pytest')
         if found["tests"]:
             text = text.replace('tests = "tests/"', f'tests = "{found["tests"]}"')
         if found["serve"]:
@@ -113,7 +109,6 @@ def main(argv: list[str]) -> int:
 
     print(f"\nWhat this repo can show as evidence: {', '.join(found['surfaces'])}")
     print(f"  suite:      {found['suite'] or 'not found: set test in agent-check.toml'}")
-    print(f"  one test:   {found['one_test'] or 'not set: the red-first and seal checks stay off until one_test is set'}")
     print(f"  starts app: {(found['serve'] + ' (suggested in agent-check.toml: it must listen on $PORT)') if found['serve'] else 'not found: set [evidence] serve to use $EVIDENCE_URL in cases'}")
     for note in found["notes"]:
         print(f"  note:       {note}")

@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""pr-body: write a pull request description and a verification page from an evidence folder.
+
+  pr-body EVIDENCE_DIR [--not-checked "one plain line"]... [--out FILE] [--max-rows 12] [--media-url PREFIX]
+
+Reads labels.json, cases.jsonl, media/ and changes.md, and writes two files from the same data:
+EVIDENCE_DIR/pr-body.md and EVIDENCE_DIR/verification.html. Both say, in this order: the verdict, what
+was asked, what changed, the evidence, what else was not checked, and how to undo it.
+It then prints the `gh` command that opens the pull request with the media attached.
+
+changes.md is the change as a decision tree, in plain bullets, written by the builder:
+
+  - If you type 10 and press Apply
+    - The total goes from $40 to $36 [2]
+  - If you type something that is not a number
+    - It is refused
+
+`[2]` ties a line to evidence row 2; the checker adds these. Nobody types a result: the script
+reads row 2 and writes Proven, Same as before, Fails or "Works, old version not run". A result
+with no number, and none on the lines above it, is written as Not checked.
+
+Media: a screenshot of the old version is named before-<name>.png and pairs with <name>.png.
+GitHub has no upload API. By default the body points at the local files and `gh --attach`
+(GitHub CLI 2.99.0 or newer) uploads them. With --media-url PREFIX the body links PREFIX/<file>
+instead (files you pushed somewhere GitHub can read); a video is then a link, never a player.
+GitHub's limit for a body is 65,536 characters.
+"""
+import argparse
+import html
+import json
+import os
+import re
+import sys
+from urllib.parse import quote
+
+IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+VIDEOS = (".mp4", ".mov", ".webm")
+LIMIT = 65536
+TONE = {"Ready": "#17794a", "Needs a fix": "#b3261e", "Unverified": "#9a6200", "Needs you": "#9a6200"}
+
+
+def cell(text, width=110):
+    text = " ".join(str(text).split()).replace("|", "\\|")
+    return text if len(text) <= width else text[: width - 1] + "…"
+
+
+def describe(result, expect):
+    """One cell: what a run showed, in the words the evidence recorded."""
+    if not result:
+        return "not run"
+    unmet = result.get("unmet") or []
+    said = "; ".join(unmet) if unmet else expect or "as expected"
+    last = ([line for line in (result.get("out") or "").splitlines() if line.strip()] or [""])[-1].strip()
+    if unmet and last and len(last) <= 60 and not last.startswith("<"):
+        said += f"; got `{last}`"
+    return cell(said)
+
+
+def outcome(case):
+    """The label for one evidence row, from what each run met. `evidence run --before` also marks a row
+    not ok when the old run passed or never started; here those are facts about the old version, not failures."""
+    before, after = case.get("before"), case.get("after")
+    if not after:
+        return "Shown" if case.get("ok") else "Fails"
+    if after.get("unmet"):
+        return "Fails"
+    if not before or before.get("exit") in (126, 127) or isinstance(before.get("exit"), str):  # the old run never started
+        return "Works, old version not run"
+    return "Proven" if before.get("unmet") else "Same as before"
+
+
+def read_tree(path, cases):
+    """changes.md -> [(depth, text, tag)]. The tag comes from the evidence row, never from the file."""
+    if not os.path.isfile(path):
+        sys.exit(f"pr-body: {path} is missing. Write the change as bullets: what someone does, then what happens. See --help.")
+    rows = []
+    for raw in open(path):
+        if not raw.strip():
+            continue
+        m = re.match(r"^(\s*)[-*]\s+(.*?)(?:\s*\[(\d+)\])?\s*$", raw)
+        if not m:
+            sys.exit(f"pr-body: {path}: every line is a bullet starting with '- '. Got: {raw.strip()}")
+        ref = int(m.group(3)) if m.group(3) else None
+        if ref is not None and not 1 <= ref <= len(cases):
+            sys.exit(f"pr-body: {path}: [{ref}] names evidence row {ref}, and there are {len(cases)} rows.")
+        rows.append([len(m.group(1).expandtabs(2)) // 2, m.group(2), ref])
+    out, covered = [], []
+    for n, (depth, text, ref) in enumerate(rows):
+        covered = covered[:depth] + [ref is not None]
+        leaf = n + 1 == len(rows) or rows[n + 1][0] <= depth
+        tag = f"{outcome(cases[ref - 1])}, evidence {ref}" if ref else "Not checked" if leaf and not any(covered) else ""
+        out.append((depth, text, tag))
+    return out
+
+
+def page(verdict, note, request, tree, evidence, screens, videos, not_checked, undo):
+    """The verification page: the same facts as the pull request, as one page that needs no network."""
+    e = html.escape
+    items, depth = [], -1
+    for d, text, tag in tree:
+        items.append("<ul>" * (d - depth) + "</ul>" * (depth - d) + f"<li>{e(text)}{f' <small>{e(tag)}</small>' if tag else ''}")
+        depth = d
+    items.append("</ul>" * (depth + 1))
+    parts = [f"<h1 style='color:{TONE[verdict]}'>{e(verdict)}</h1>" + (f"<p>{e(note)}</p>" if note else "")]
+    if request:
+        parts.append(f"<h2>You asked</h2><p>{e(request)}</p>")
+    parts.append("<h2>What changed</h2>" + "".join(items))
+    parts.append("<h2>Evidence</h2><table><tr><th>#</th><th>Scenario</th><th>Before</th><th>After</th></tr>"
+                 + "".join(f"<tr><td>{n}</td><td>{e(c)}</td><td>{e(b)}</td><td>{e(a)}</td></tr>" for n, c, b, a in evidence) + "</table>")
+    if screens:
+        parts.append("<table><tr><th>Screen</th><th>Before</th><th>After</th></tr>" + "".join(
+            f"<tr><td>{e(label)}</td><td>{f'<img src="media/{quote(old)}" alt="{e(label)}, before">' if old else 'not recorded'}</td>"
+            f"<td><img src=\"media/{quote(new)}\" alt=\"{e(label)}, after\"></td></tr>" for label, old, new in screens) + "</table>")
+    parts += [f'<video controls muted playsinline src="media/{quote(v)}"></video>' for v in videos]
+    if not_checked:
+        parts.append("<h2>Also not checked</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in not_checked) + "</ul>")
+    parts.append(f"<h2>Undo</h2><p><code>{e(undo)}</code></p>")
+    return ("<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Verification: {e(verdict)}</title><style>body{{margin:0;background:#f2f3f5;color:#17181a;font:16px/1.5 system-ui,sans-serif}}"
+            "main{max-width:760px;margin:0 auto;padding:24px 16px;background:#fff;min-height:100vh;box-sizing:border-box}h1{font-size:30px;margin:0 0 8px}"
+            "h2{font-size:13px;color:#5b616b;margin:26px 0 6px}p{margin:0}ul{margin:4px 0;padding-left:22px}li{margin:5px 0}small{color:#5b616b;margin-left:4px;white-space:nowrap}"
+            "table{border-collapse:collapse;width:100%;margin:8px 0;display:block;overflow-x:auto}th,td{border:1px solid #dfe2e7;padding:8px 10px;text-align:left;vertical-align:top;font-size:14px}"
+            "img,video{max-width:100%;max-height:260px;display:block}video{margin:12px 0}code{background:#eef0f3;padding:2px 6px;border-radius:4px}</style>"
+            f"<main>{''.join(parts)}</main></html>")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="pr-body", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("dir")
+    p.add_argument("--not-checked", action="append", default=[])
+    p.add_argument("--out")
+    p.add_argument("--max-rows", type=int, default=12)
+    p.add_argument("--media-url")
+    a = p.parse_args()
+
+    labels = json.load(open(os.path.join(a.dir, "labels.json")))
+    cases = [json.loads(line) for line in open(os.path.join(a.dir, "cases.jsonl")) if line.strip()]
+    if not cases:
+        sys.exit("pr-body: no scenarios were recorded, so there is nothing to show. Run `scripts/evidence run` first.")
+    tree = read_tree(os.path.join(a.dir, "changes.md"), cases)
+    media_dir = os.path.join(a.dir, "media")
+    files = sorted(os.listdir(media_dir)) if os.path.isdir(media_dir) else []
+    where = (lambda name: f"{a.media_url.rstrip('/')}/{name}") if a.media_url else (lambda name: os.path.join(media_dir, name))
+
+    failed = [c for c in cases if outcome(c) == "Fails"]
+    stale = [c for c in cases if c.get("head", labels.get("head")) != labels.get("head") or c.get("state", "clean") != "clean"]
+    verdict = "Needs a fix" if failed else "Ready" if not stale and any(outcome(c) == "Proven" for c in cases) else "Couldn't verify"
+    note = ""
+    if verdict == "Couldn't verify" and stale:  # recorded on other code: it proves nothing about this commit
+        verdict, note = "Unverified", f"{len(stale)} of {len(cases)} rows were recorded on code that is not this commit. Record them again."
+    elif verdict == "Couldn't verify":  # nothing failed and nothing proves the change
+        risky = labels.get("severity") == "high"
+        verdict = "Needs you" if risky else "Unverified"
+        note = ("Nothing here proves the change, and it touches a high-risk area. It waits for a person."
+                if risky else "Nothing here proves the change. It can ship with this label.")
+    out = [f"**{verdict}**" + (f": {note}" if note else ""), ""]
+    if labels.get("request"):
+        out += [f"**Asked:** {labels['request']}", ""]
+    out += ["**What changed**"] + [f"{'  ' * d}- {text}{f' _{tag}_' if tag else ''}" for d, text, tag in tree] + [""]
+
+    order = [i for i, c in enumerate(cases) if c in failed] + [i for i, c in enumerate(cases) if c not in failed]
+    evidence = [(i + 1, c["case"], describe(c.get("before"), c.get("expect")) if c.get("after") else "see below",
+                 describe(c.get("after"), c.get("expect")) if c.get("after") else "see below") for i, c in ((i, cases[i]) for i in order)]
+    rows = [f"| {n} | {cell(c)} | {b} | {x} |" for n, c, b, x in evidence]
+    table = ["| # | Scenario | Before | After |", "|---|---|---|---|"]
+    shown = max(a.max_rows, len(failed))  # a failure is never folded away
+    out += ["**Evidence**", ""] + table + rows[:shown] + [""]
+
+    images = [f for f in files if f.lower().endswith(IMAGES) and not f.startswith("before-")]
+    screens = [(os.path.splitext(n)[0], "before-" + n if "before-" + n in files else None, n) for n in images]
+    if screens:
+        out += ["| Screen | Before | After |", "|---|---|---|"]
+        out += [f"| {label} | {'![' + label + ', before](' + where(old) + ')' if old else 'not recorded'} | ![{label}, after]({where(new)}) |" for label, old, new in screens]
+        out.append("")
+    videos = [f for f in files if f.lower().endswith(VIDEOS)]
+    for name in videos:  # alone in its paragraph, or GitHub shows a link instead of a player
+        out += [f"[Recording: {name}]({where(name)})" if a.media_url else f"![]({where(name)})", ""]
+
+    if a.not_checked:
+        out += ["**Also not checked:** " + "; ".join(a.not_checked), ""]
+    undo = f"git revert {labels.get('head', '')[:10]}"
+    out += [f"**Undo:** `{undo}`", ""]
+    fold = []
+    if len(rows) > shown:
+        fold += [f"<details><summary>{len(rows) - shown} more, none failing</summary>", ""] + table + rows[shown:] + ["", "</details>", ""]
+    commands = [f"# {i + 1}. {c['case']}\n{c['command']}" for i, c in enumerate(cases) if c.get("command")]
+    if commands:
+        text = "\n\n".join(commands)
+        fence = "`" * max(3, 1 + max((len(m) for m in re.findall(r"`+", text)), default=0))  # longer than any run inside
+        fold += [f"<details><summary>Commands run ({len(commands)})</summary>", "", fence, text, fence, "", "</details>", ""]
+    body = "\n".join(out + fold)
+    if len(body) > LIMIT:
+        body = "\n".join(out) + f"\nThe commands are in `{os.path.join(a.dir, 'evidence.md')}`.\n"
+    if len(body) > LIMIT:
+        sys.exit(f"pr-body: {len(body)} characters, over GitHub's {LIMIT}. Lower --max-rows.")
+
+    target = a.out or os.path.join(a.dir, "pr-body.md")
+    with open(target, "w") as fh:
+        fh.write(body)
+    vpage = os.path.join(a.dir, "verification.html")
+    with open(vpage, "w") as fh:
+        fh.write(page(verdict, note, labels.get("request"), tree, evidence, screens, videos, a.not_checked, undo))
+    visible = sum(1 for line in out if line.strip())
+    print(f"{target}: {len(body)} characters, {visible} visible lines, {len(cases)} scenarios, {len(images) + len(videos)} media files", file=sys.stderr)
+    print(f"{vpage}: the same facts as a page", file=sys.stderr)
+    attach = "" if a.media_url else "".join(f" \\\n  --attach '{where(n)}'" for n in files if n.lower().endswith(IMAGES + VIDEOS))
+    print(f"gh pr create --title \"<what changed, under 70 characters>\" --body-file '{target}'{attach}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,11 @@
+- If you tap By item on the receipt
+  - Each dish shows who had it, and a tap unticks a person [6]
+  - If Maya only had the Caesar salad
+    - She pays $14.75: the salad plus her part of the tip [1]
+  - If Theo and Priya share the tiramisu
+    - Each is down for $4.00 of it [2]
+  - With Theo off the salad and Maya off the spritz, the four shares still add up to $99.12 [4]
+- If you leave it on Evenly
+  - Everyone still pays $24.78 [3]
+- If you untick the last person on a dish
+  - Nothing happens: a dish always keeps one person

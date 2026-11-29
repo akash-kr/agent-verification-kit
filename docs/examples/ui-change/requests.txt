@@ -1,3 +1,3 @@
-[4F55C783BE9480B47630E89490BEA8D9] GET http://127.0.0.1:56313/ (Document) 200
-[34388.2] GET http://127.0.0.1:56313/total?prices=20,20&coupon=0 (Fetch) 200
-[34388.3] GET http://127.0.0.1:56313/total?prices=20,20&coupon=10 (Fetch) 200
+[B2FE5DF66947D6AC995576EF8D7C2B46] GET http://127.0.0.1:61354/ (Document) 200
+[70916.2] GET http://127.0.0.1:61354/total?prices=20,20&coupon=0 (Fetch) 200
+[70916.3] GET http://127.0.0.1:61354/total?prices=20,20&coupon=10 (Fetch) 200

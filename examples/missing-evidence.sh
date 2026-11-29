@@ -24,7 +24,7 @@ t = t.replace('''        self.reply(404, b"not found", "text/plain")''', '''    
 open(p, "w").write(t)
 PY
 agent "Added VAT. The suite passes, so I'm pushing."
-quiet git add -A; quiet git commit -m "feat: 20% VAT at checkout" --trailer "Verified: 1 test passes"
+quiet git add -A; quiet git commit -m "feat: 20% VAT at checkout"
 refused "billing code with no evidence"
 
 say "The agent records evidence for this exact commit: real requests to the app it just built."

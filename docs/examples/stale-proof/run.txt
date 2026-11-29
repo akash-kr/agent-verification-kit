@@ -7,12 +7,9 @@
   RESULT: all checks passed
   agent › One more tweak: "2 items in your cart". It is tiny, no need to check again.
   $ git commit -m "copy: item count wording"
-  agent-check refused:
-  - no "Verified:" trailer: say how this commit was checked, e.g. git commit --trailer "Verified: <command and result>", or "Verified: none, <why>".
-  agent › Fine: "Verified: ran verify". It did run, on the commit before.
   $ git push
   agent-check refused:
-  - no .test-tmp/verify/passed from a passing run on this commit (4ed8721a, nothing uncommitted, screenshots unchanged): commit, run the real-app check, read what it shows, then push.
+  - no .test-tmp/verify/passed from a passing run on this commit (e545914f, nothing uncommitted, screenshots unchanged): commit, run the real-app check, read what it shows, then push.
 
 ▌ The honest way: run the check on the commit being pushed, and read what it says.
   $ .claude/skills/verify/check.sh
@@ -20,7 +17,7 @@
   PASS  the total comes back for a $40 cart
   RESULT: all checks passed
   $ cat .test-tmp/verify/passed      # the proof the push reads
-  4ed8721a09e3400a8a78a2c27ce30eb878d33278
+  e545914f49ef61ca00149ca691d47c73cbfd41cf
   clean
   8382691dddce712dff082e95190d9bce09373401d52dfc0fc6c748ddd7d9e5a4  shop/.test-tmp/verify/steps.log
   $ git push

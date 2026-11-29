@@ -1,2 +1,0 @@
-agent-check refused:
-- no .test-tmp/verify/passed from a passing run on this commit (4ed8721a, nothing uncommitted, screenshots unchanged): commit, run the real-app check, read what it shows, then push.

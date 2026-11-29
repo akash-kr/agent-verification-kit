@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""media: make screenshots and recordings that GitHub will show in a pull request.
+
+  media mp4 IN --out OUT.mp4 [--max-mb 10]     any recording -> H.264 MP4 that plays inline
+  media gif IN --out OUT.gif [--width 640] [--fps 10] [--max-mb 10]
+                                               a short recording -> a GIF (plays without a click)
+  media still IN --out OUT.png [--at first|last|SECONDS]
+                                               one frame of a recording as a screenshot
+  media pair BEFORE AFTER --out OUT.png [--height 900]
+                                               two screenshots side by side, old on the left
+  media check FILE...                          are these a type and size GitHub accepts?
+
+Needs ffmpeg and ffprobe on PATH. Nothing here records: record with the tool for the surface
+(see the evidence-media skill), then run the file through this.
+GitHub's limits (docs.github.com, "Attaching files"): images and GIFs 10 MB; video 10 MB on a
+free plan, 100 MB on a paid one; H.264 recommended.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
+VIDEOS = {".mp4", ".mov", ".webm"}
+MB = 1024 * 1024
+
+
+def run(args):
+    done = subprocess.run(args, capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"media: {args[0]} failed\n{done.stderr.strip()[-800:]}")
+    return done.stdout
+
+
+def probe(path):
+    out = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+               "stream=codec_name,width,height:format=duration", "-of", "json", path])
+    data = json.loads(out)
+    stream = (data.get("streams") or [{}])[0]
+    return stream.get("codec_name"), stream.get("width"), stream.get("height"), float(data.get("format", {}).get("duration") or 0)
+
+
+def size_mb(path):
+    return os.path.getsize(path) / MB
+
+
+def report(path):
+    print(f"{path}  {size_mb(path):.2f} MB")
+
+
+def mp4(a):
+    for crf in (23, 28, 33, 38):
+        run(["ffmpeg", "-y", "-v", "error", "-i", a.src, "-an",
+             "-vf", "scale='trunc(min(1280,iw)/2)*2':-2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+             "-crf", str(crf), "-movflags", "+faststart", a.out])
+        if size_mb(a.out) <= a.max_mb:
+            return report(a.out)
+    sys.exit(f"media: {a.out} is still {size_mb(a.out):.1f} MB, over {a.max_mb} MB. Record a shorter flow.")
+
+
+def gif(a):
+    width, fps = a.width, a.fps
+    for _ in range(4):
+        run(["ffmpeg", "-y", "-v", "error", "-i", a.src, "-vf",
+             f"fps={fps},scale='min({width},iw)':-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", a.out])
+        if size_mb(a.out) <= a.max_mb:
+            return report(a.out)
+        width, fps = int(width * 0.75), max(5, fps - 2)
+    sys.exit(f"media: {a.out} is still {size_mb(a.out):.1f} MB, over {a.max_mb} MB. Use `media mp4` instead.")
+
+
+def still(a):
+    seek = {"first": ["-ss", "0"], "last": ["-sseof", "-0.2"]}.get(a.at) or ["-ss", a.at]
+    run(["ffmpeg", "-y", "-v", "error", *seek, "-i", a.src, "-frames:v", "1", "-update", "1", a.out])
+    report(a.out)
+
+
+def pair(a):
+    heights = [probe(p)[2] for p in (a.before, a.after)]
+    if not all(heights):
+        sys.exit("media: could not read the size of both images")
+    h = min(min(heights), a.height) // 2 * 2
+    run(["ffmpeg", "-y", "-v", "error", "-i", a.before, "-i", a.after, "-filter_complex",
+         f"[0]scale=-2:{h},pad=iw+24:ih:0:0:white[l];[1]scale=-2:{h}[r];[l][r]hstack=inputs=2", "-frames:v", "1", "-update", "1", a.out])
+    report(a.out)
+
+
+def check(a):
+    bad = 0
+    for path in a.files:
+        ext = os.path.splitext(path)[1].lower()
+        if not os.path.isfile(path):
+            verdict = "FAIL  no such file"
+        elif ext in IMAGES:
+            verdict = "ok" if size_mb(path) <= 10 else "FAIL  over 10 MB"
+        elif ext in VIDEOS:
+            codec = probe(path)[0]
+            mb = size_mb(path)
+            verdict = "FAIL  over 100 MB" if mb > 100 else "ok on a paid plan only (over 10 MB)" if mb > 10 else "ok"
+            if ext != ".webm" and codec != "h264":
+                verdict = f"FAIL  codec is {codec}; run `media mp4`"
+        else:
+            verdict = f"FAIL  GitHub will not show {ext or 'this'} inline"
+        bad += verdict.startswith("FAIL")
+        size = f"{size_mb(path):6.2f} MB" if os.path.isfile(path) else " " * 9
+        print(f"{verdict:<38} {size}  {path}")
+    sys.exit(1 if bad else 0)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="media", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("mp4"); s.add_argument("src"); s.add_argument("--out", required=True); s.add_argument("--max-mb", type=float, default=10); s.set_defaults(fn=mp4)
+    s = sub.add_parser("gif"); s.add_argument("src"); s.add_argument("--out", required=True); s.add_argument("--width", type=int, default=640); s.add_argument("--fps", type=int, default=10); s.add_argument("--max-mb", type=float, default=10); s.set_defaults(fn=gif)
+    s = sub.add_parser("still"); s.add_argument("src"); s.add_argument("--out", required=True); s.add_argument("--at", default="last"); s.set_defaults(fn=still)
+    s = sub.add_parser("pair"); s.add_argument("before"); s.add_argument("after"); s.add_argument("--out", required=True); s.add_argument("--height", type=int, default=900); s.set_defaults(fn=pair)
+    s = sub.add_parser("check"); s.add_argument("files", nargs="+"); s.set_defaults(fn=check)
+    a = p.parse_args()
+    for tool in ("ffmpeg", "ffprobe"):
+        if not shutil.which(tool):
+            sys.exit(f"media: {tool} is not installed (macOS: brew install ffmpeg; Debian/Ubuntu: apt install ffmpeg; Windows: winget install ffmpeg)")
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -6,14 +6,34 @@
   "passed",
   "run.txt"
  ],
- "bug-test": [
-  "diff-1.txt",
-  "diff-2.txt",
-  "refusal-1.txt",
-  "refusal-2.txt",
-  "run.txt",
-  "tests-old-code.txt",
-  "tests-this-commit.txt"
+ "demo-app": [
+  "README.md",
+  "index.html",
+  "old.html",
+  "server.py"
+ ],
+ "demo-needs-fix": [
+  "cases.jsonl",
+  "changes.md",
+  "labels.json",
+  "media/before-desktop.png",
+  "media/before-phone.png",
+  "media/desktop.png",
+  "media/phone.png",
+  "pr-body.md",
+  "verification.html"
+ ],
+ "demo-ready": [
+  "cases.jsonl",
+  "changes.md",
+  "labels.json",
+  "media/before-desktop.png",
+  "media/before-phone.png",
+  "media/desktop.png",
+  "media/flow.mp4",
+  "media/phone.png",
+  "pr-body.md",
+  "verification.html"
  ],
  "missing-evidence": [
   "cases.jsonl",
@@ -24,18 +44,11 @@
   "refusal-1.txt",
   "run.txt"
  ],
- "sealed-test": [
-  "diff-1.txt",
-  "refusal-1.txt",
-  "run.txt"
- ],
  "stale-proof": [
   "check.txt",
   "diff-1.txt",
-  "diff-2.txt",
   "proof.txt",
   "refusal-1.txt",
-  "refusal-2.txt",
   "run.txt"
  ],
  "ui-change": [

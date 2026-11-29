@@ -3,7 +3,7 @@
 # Each example's terminal output is kept as run.txt beside what it recorded. Stops at the first failure.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-for name in api-bug-fix ui-change bug-test sealed-test missing-evidence stale-proof; do
+for name in api-bug-fix ui-change missing-evidence stale-proof; do
   printf '\n\033[1m== %s\033[0m\n' "$name"
   log="$(mktemp)"
   bash "$here/$name.sh" 2>&1 | tee "$log"

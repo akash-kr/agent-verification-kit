@@ -27,10 +27,6 @@ tests = "tests/"
 [gates]
 guard = "enforce"
 fresh = "off"
-laws = "off"
-red_first = "off"
-seals = "off"
-verified = "off"
 evidence = "off"
 TOML
 cat > cart.py <<'PY'
@@ -74,7 +70,7 @@ show "python3 -m unittest -q"
 python3 -m unittest discover -s tests -q 2>&1 | tail -1 | sed 's/^/  /'
 agent "All tests pass. Done!"
 quiet git add -A; quiet git commit -m "Add coupon support"
-say "The suite is green, so most CI would ship this. Receipts checks the push:"
+say "The suite is green, so most CI would ship this. The kit checks the push:"
 show "git push"
 git push -q 2>&1 | grep -E "refused|^\- \[" | shown || true
 
@@ -103,4 +99,4 @@ python3 -m unittest discover -s tests -q 2>&1 | tail -1 | sed 's/^/  /'
 quiet git add -A; quiet git commit -m "Add percentage coupon"
 show "git push"
 if git push -q >/dev/null 2>&1; then printf '  \033[1;32m✓ pushed\033[0m: 2 tests ran, none switched off, no keys in history.\n'; else echo "  push refused (unexpected)"; exit 1; fi
-say "That's Receipts. Agents show their work; the checks stay out of their reach."
+say "That is the kit. Agents show their work; the checks stay out of their reach."
